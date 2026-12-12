@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-12
+
+The first release as `@handijitcom/doc-template`, rebuilt from `@handijit/doc-template` 0.1.4.
+The template language, its formats, escaping, the store's behaviour and the editor are those of
+0.1.4; the differences are below.
+
+### Changed
+
+- The look is `@handijitcom/document-theme`'s (D29): `createDocument` takes the document
+  stylesheet (`stylesheet`, `readDocumentCss()` of `@handijitcom/print/node`), the theme's page
+  rule (`pageStyle`) and the paper's classes; `pageNumbers` and `runningHead` pass to the theme.
+- `{{> letterhead}}` is the theme's `renderLetterhead`, `{{> footer}}` (new) its `renderFooter`,
+  from the data's `company` and `document`; only the user's company is shown (D30).
+- Papers are the theme's (`PaperName`, labels and the key tag included).
+- Charts take the theme's ink scale and body face; barcodes `@handijitcom/print` 1.0's face.
+- `phone` groups `0532 123 45 67`, as `@handijitcom/tr` 1.1 does. `words` spells the number
+  with `@handijitcom/tr`'s `liraInWords` and keeps 0.1.4's unit, "Türk lirası".
+- A template's `margin` passes to the theme's `pageStyle` (`margins`, `document-theme` 1.2).
+- The store refuses with `DocTemplateStoreError`, `@handijitcom/data`'s `ServiceError`, in the
+  ORTAK §10 codes (`NOT_FOUND`, `CONFLICT`, `INVALID`, `WRONG_STATUS`) with the old code as
+  `reason`; a template the language refuses at publish or print is `INVALID` (`TEMPLATE`).
+- `renderStoredForm`, the store's `renderForm` and the editor take `stylesheet`.
+- `stockLabelFormTemplate` takes the theme's label names (`label-40x30`).
+- Peers: `@handijitcom/app-kit` 1, `data` 2, `decimal` 1, `document-theme` 1.2, `formula` 1,
+  `print` 1, `tr` 1.1, `ui` 3.20.
+
+### Removed
+
+- `DOCUMENT_CSS`, `PAPER_SIZES`, `letterheadHtml` and the package's own paper sizes, custom
+  page sizes and letterhead labels: the theme's instead.
+- The data contract gate (`npm run contract`) and the Electron smoke test.
+
+### Fixed
+
+- The store found a template whose key looks like an id only by its id, so `get(key)` refused it
+  with `NOT_FOUND`.

@@ -1,0 +1,130 @@
+import { renderFooter, renderLetterhead } from "@handijitcom/document-theme";
+import type { DocumentCompany } from "@handijitcom/document-theme";
+
+import type { FieldPath } from "../language/ast";
+import { parsePath } from "../language/expression";
+import { isContainer, NOT_FOUND } from "../language/resolve";
+
+/** The name of the built-in letterhead partial: `{{> letterhead}}`. */
+const LETTERHEAD_PARTIAL = "letterhead";
+
+/** The name of the built-in footer partial: `{{> footer}}`. */
+const FOOTER_PARTIAL = "footer";
+
+/** What a built-in partial wrote, or the field it lacked. */
+type CompanyPartialOutput = { output: string; missing: string | null };
+
+/**
+ * A partial drawn by `@handijitcom/document-theme` from the data's `company` (and `document`):
+ * the fields it reads, for `CompiledTemplate.fields`, and how it renders. `render` throws a
+ * `TypeError` for a value the theme refuses (a logo that is not a `data:image` URL).
+ */
+type CompanyPartial = {
+  readonly fields: readonly string[];
+  readonly render: (read: (path: FieldPath) => unknown) => CompanyPartialOutput;
+};
+
+// The company fields the theme prints (D30: only the user's company, from `data_company`).
+const COMPANY_KEYS = [
+  "name",
+  "legalName",
+  "address",
+  "taxOffice",
+  "taxNumber",
+  "mersisNumber",
+  "phone",
+  "email",
+  "website",
+  "logo",
+] as const;
+
+const path = (text: string): FieldPath => parsePath(text) as FieldPath;
+const COMPANY = path("company");
+const DOCUMENT = path("document");
+
+/** The value at a path, `undefined` for none. */
+const valueAt = (read: (at: FieldPath) => unknown, at: FieldPath): unknown => {
+  const value = read(at);
+  return value === NOT_FOUND ? undefined : value;
+};
+
+/** The data's company with the theme's fields only, or `null` when it has no name. */
+const companyOf = (
+  read: (at: FieldPath) => unknown
+): DocumentCompany | null => {
+  const company = valueAt(read, COMPANY);
+  if (company === undefined || company === null) return null;
+  if (!isContainer(company) || Array.isArray(company))
+    throw new TypeError("company must be an object of the company's fields");
+  if (company.name === undefined || company.name === null) return null;
+  const picked: Record<string, unknown> = {};
+  for (const key of COMPANY_KEYS)
+    if (Object.hasOwn(company, key)) picked[key] = company[key];
+  return picked as DocumentCompany;
+};
+
+/** The document's own text beside the letterhead (`document.title`, `document.subtitle`). */
+const documentText = (
+  read: (at: FieldPath) => unknown
+): { title?: string; subtitle?: string } => {
+  const document = valueAt(read, DOCUMENT);
+  if (!isContainer(document) || Array.isArray(document)) return {};
+  const text: Record<string, unknown> = {};
+  for (const key of ["title", "subtitle"])
+    if (document[key] !== undefined && document[key] !== null)
+      text[key] = document[key];
+  return text as { title?: string; subtitle?: string };
+};
+
+const MISSING_NAME: CompanyPartialOutput = {
+  output: "",
+  missing: "company.name",
+};
+
+/**
+ * The partials every template knows, drawn by the theme: `{{> letterhead}}` (logo, name and
+ * identity lines; `document.title` and `document.subtitle` on the right) and `{{> footer}}`
+ * (name, district / city, phone and e-mail). A partial of the program's own by the same name
+ * replaces them.
+ */
+const COMPANY_PARTIALS: Readonly<Record<string, CompanyPartial>> = {
+  [LETTERHEAD_PARTIAL]: {
+    fields: [
+      "company.logo",
+      "company.name",
+      "company.legalName",
+      "company.address",
+      "company.taxOffice",
+      "company.taxNumber",
+      "company.mersisNumber",
+      "document.title",
+      "document.subtitle",
+    ],
+    render: (read) => {
+      const company = companyOf(read);
+      return company === null
+        ? MISSING_NAME
+        : {
+            output: renderLetterhead(company, documentText(read)),
+            missing: null,
+          };
+    },
+  },
+  [FOOTER_PARTIAL]: {
+    fields: [
+      "company.name",
+      "company.address",
+      "company.phone",
+      "company.email",
+    ],
+    render: (read) => {
+      const company = companyOf(read);
+      return company === null
+        ? MISSING_NAME
+        : { output: renderFooter(company), missing: null };
+    },
+  },
+};
+
+export type { CompanyPartial, CompanyPartialOutput };
+export { COMPANY_PARTIALS, FOOTER_PARTIAL, LETTERHEAD_PARTIAL };
