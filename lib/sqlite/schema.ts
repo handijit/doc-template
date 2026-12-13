@@ -6,6 +6,8 @@ import {
 } from "@handijitcom/data/sqlite";
 import type { SqlConnection, Transaction } from "@handijitcom/data/sqlite";
 
+import { DOC_TEMPLATE_TABLES } from "./tables";
+
 /**
  * Version 1 of the template store's tables (data contract 1.1; declared in
  * `DOC_TEMPLATE_TABLES`).
@@ -90,7 +92,22 @@ const migrateDocTemplateSchema = (
 const docTemplateSchemaVersion = (db: SqlConnection): number =>
   moduleSchemaVersion(db, "doctemplate");
 
+/**
+ * The module as an engine's migration chain takes it (`@handijitcom/engine-kit`'s
+ * `defineEngineModule`, ORTAK §8): every engine declares it from here, so its name, layer, tables
+ * and steps never drift between engines. It references no other module's tables (`after` is
+ * empty).
+ */
+const DOC_TEMPLATE_MODULE = Object.freeze({
+  name: "doctemplate",
+  layer: "infrastructure",
+  tables: Object.freeze(Object.values(DOC_TEMPLATE_TABLES)),
+  steps: DOC_TEMPLATE_SCHEMA_STEPS,
+  after: Object.freeze([]),
+} as const);
+
 export {
+  DOC_TEMPLATE_MODULE,
   DOC_TEMPLATE_SCHEMA_V1_SQL,
   DOC_TEMPLATE_SCHEMA_VERSION,
   docTemplateSchemaVersion,

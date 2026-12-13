@@ -244,6 +244,10 @@ const printed = templates.render("service.work-order", data, {
 printed.revisionId; // goes on the document: a reprint looks the same
 ```
 
+For an engine's migration chain, `DOC_TEMPLATE_MODULE` (same entry) declares the module as
+`@handijitcom/engine-kit`'s `defineEngineModule` takes it: `doctemplate`, layer `infrastructure`,
+its tables and steps, nothing before it but `data` and `enginekit`.
+
 | Method                                                | What it does                                                                                                                                        |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `install(definitions)`                                | The program's templates that are missing, published; a built-in template's new required fields laid over it.                                        |

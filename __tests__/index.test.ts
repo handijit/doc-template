@@ -45,6 +45,7 @@ describe("the public API", () => {
     );
     expect(names(sqlite)).toEqual(
       [
+        "DOC_TEMPLATE_MODULE",
         "DOC_TEMPLATE_SCHEMA_V1_SQL",
         "DOC_TEMPLATE_SCHEMA_VERSION",
         "DOC_TEMPLATE_TABLES",

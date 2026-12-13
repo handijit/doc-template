@@ -3,6 +3,7 @@
 // is open (the data process, or Node in a test) and reaches the pure entry by its published
 // name. This file holds no logic; the list below IS the public contract.
 import {
+  DOC_TEMPLATE_MODULE,
   DOC_TEMPLATE_SCHEMA_V1_SQL,
   DOC_TEMPLATE_SCHEMA_VERSION,
   docTemplateSchemaVersion,
@@ -18,6 +19,7 @@ import type {
 import { DOC_TEMPLATE_TABLES } from "./sqlite/tables";
 
 export {
+  DOC_TEMPLATE_MODULE,
   createDocTemplateStore,
   DOC_TEMPLATE_SCHEMA_V1_SQL,
   DOC_TEMPLATE_SCHEMA_VERSION,

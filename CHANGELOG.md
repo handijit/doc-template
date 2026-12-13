@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-13
+
+### Added
+
+- `DOC_TEMPLATE_MODULE` from `/sqlite`: the module (`doctemplate`) for `@handijitcom/engine-kit`'s
+  migration chain, so an engine declares it without an adapter.
+
 ## [1.0.0] - 2026-12-12
 
 The first release as `@handijitcom/doc-template`, rebuilt from `@handijit/doc-template` 0.1.4.
