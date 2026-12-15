@@ -15,11 +15,11 @@ trap 'rm -rf "$WORK"; rm -f "$TARBALL"' EXIT
 cd "$WORK"
 npm init -y >/dev/null
 npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
-  "$TARBALL" "@handijitcom/app-kit@^1.0.0" "@handijitcom/data@^2.0.0" \
+  "$TARBALL" "@handijitcom/app-kit@^2.0.0" "@handijitcom/electron@^1.6.2" "@handijitcom/program-identity@^2.0.1" "@handijitcom/subscription@^1.2.1" "@handijitcom/data@^2.0.0" \
   "@handijitcom/date@^1.0.0" "@handijitcom/decimal@^1.0.0" \
-  "@handijitcom/document-theme@^1.2.0" "@handijitcom/formula@^1.0.0" \
-  "@handijitcom/print@^1.0.0" "@handijitcom/tr@^1.1.0" "@handijitcom/tr-codes@^1.0.0" \
-  "@handijitcom/ui@^3.20.0" "react@^19.0.0" "react-dom@^19.0.0" "react-bootstrap-icons@^1.11.0"
+  "@handijitcom/document-theme@^1.4.0" "@handijitcom/formula@^1.0.0" \
+  "@handijitcom/print@^1.3.0" "@handijitcom/tr@^1.1.0" "@handijitcom/tr-codes@^1.0.0" \
+  "@handijitcom/ui@^4.0.0" "react@^19.0.0" "react-dom@^19.0.0" "react-bootstrap-icons@^1.11.0"
 
 cat > esm.mjs <<'JS'
 import { DatabaseSync } from "node:sqlite";

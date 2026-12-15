@@ -4,6 +4,14 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-15
+
+### Changed
+
+- Accepts the new majors; tests and the smoke test run against ui 4 and app-kit 2. Peers:
+  `@handijitcom/ui` `^3.20.0 || ^4.0.0` and `@handijitcom/app-kit` `^1.0.0 || ^2.0.0`.
+- The editor marks a template with unpublished changes in the `warning` tone (was `ink`).
+
 ## [1.1.0] - 2026-12-13
 
 ### Added

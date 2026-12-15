@@ -271,7 +271,7 @@ const TemplateEditor = ({
     template.published === null
       ? { label: words.neverPublished, tone: "neutral" }
       : isDirty || template.hasUnpublishedChanges
-        ? { label: words.unpublished, tone: "ink" }
+        ? { label: words.unpublished, tone: "warning" }
         : {
             label: fillText(words.published, {
               revision: template.published.revisionNo,
