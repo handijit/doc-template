@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - 2026-12-16
+
+### Changed
+
+- Accepts `@handijitcom/app-kit` 5 (peer `^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0`): 5 changes only the program frame
+  (D41: Eklentiler in the menu, the sign-in gate), nothing this package uses.
+
 ## [1.3.1] - 2026-12-15
 
 ### Changed
