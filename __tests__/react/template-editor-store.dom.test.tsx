@@ -82,7 +82,7 @@ describe("TemplateEditor over the template store", () => {
     expect(await screen.findByText("Yayımda: sürüm 2")).toBeTruthy();
   });
 
-  test("the institution's text written in the editor prints on every document once published (K5)", async () => {
+  test("the institution's text written in the editor prints on every document once published", async () => {
     const { store } = setup();
     store.install([CONSENT]);
     const data = { kisi: { ad: "Ayşe" }, company: { name: "Kurs" } };

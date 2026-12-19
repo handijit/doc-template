@@ -20,7 +20,7 @@ const template = /* @__PURE__ */ defineTable({
     draft_css: { type: "text", specName: "taslak_stil" },
     draft_layout: { type: "json", specName: "taslak_kagit" },
     draft_required: { type: "json", specName: "taslak_zorunlu_alanlar" },
-    // The institution's own text for each required field (K5), by field.
+    // The institution's own text for each required field, by field.
     draft_values: { type: "json", specName: "taslak_kurum_metinleri" },
   },
   search: ["key", "name"],

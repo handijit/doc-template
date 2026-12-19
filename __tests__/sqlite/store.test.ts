@@ -423,7 +423,7 @@ describe("publish and the revisions", () => {
     ).toContain("34 ABC<footer>Kurs</footer>");
   });
 
-  test("the institution's text cannot be taken out of the template (K5)", () => {
+  test("the institution's text cannot be taken out of the template", () => {
     const { store } = setup();
     store.install([CONSENT]);
     const consent = store.get("privacy.consent");

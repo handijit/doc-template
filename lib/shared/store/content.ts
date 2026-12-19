@@ -191,7 +191,7 @@ const contentOf = (
       check.fail("required");
     }
   }
-  // A definition brings no values: the institution writes its own text (K5).
+  // A definition brings no values: the institution writes its own text.
   const values = base === null ? undefined : pick("values", base.values);
   return {
     source,

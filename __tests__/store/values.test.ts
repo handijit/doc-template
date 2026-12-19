@@ -19,7 +19,7 @@ import {
 } from "../../lib/sqlite";
 import { openDb } from "../support/store";
 
-// The institution's own text for each required field (K5): kept tidy in the draft, refused when
+// The institution's own text for each required field: kept tidy in the draft, refused when
 // it is not text or runs past 50,000 characters.
 const texts = DOC_TEMPLATE_TEXTS;
 const CONTENT: TemplateContent = {

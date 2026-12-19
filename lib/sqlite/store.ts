@@ -66,7 +66,7 @@ type DocTemplateStore = {
   /**
    * Changes the draft under the optimistic lock. A draft may hold a template that does not
    * compile yet; publishing checks it. A built-in template's required fields stay required.
-   * The required fields' `values` (the institution's own text, K5) are published with the
+   * The required fields' `values` (the institution's own text) are published with the
    * draft and printed under the caller's data.
    */
   saveDraft: (

@@ -6,8 +6,8 @@ import {
   TemplateError,
 } from "../../lib/index";
 
-// A legal text comes as a skeleton with the institution's own text left to a field (SOZLESME
-// K5): the document is not printed while that field is empty.
+// A legal text comes as a skeleton with the institution's own text left to a field: the
+// document is not printed while that field is empty.
 
 const errorOf = (work: () => unknown): TemplateError => {
   try {

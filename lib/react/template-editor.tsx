@@ -124,7 +124,7 @@ const sameValues = (
  * The template editor (`belge-duzenleyici`): the template's text with its fields and formats
  * a click away, its own CSS and paper, the first error at its line and column as the user
  * types, a preview of the document in a frame that runs nothing, the fields the document
- * cannot be printed without with a box for the institution's own text in each (K5), and the
+ * cannot be printed without with a box for the institution's own text in each, and the
  * bar of actions on their shortcuts (⌘S save, ⌘↵ publish).
  * The draft and the revision in print stay apart: the badge says which is which, and the
  * revisions list brings an earlier one back into the draft.

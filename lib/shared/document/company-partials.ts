@@ -24,7 +24,7 @@ type CompanyPartial = {
   readonly render: (read: (path: FieldPath) => unknown) => CompanyPartialOutput;
 };
 
-// The company fields the theme prints (D30: only the user's company, from `data_company`).
+// The company fields the theme prints (only the user's company, from `data_company`).
 const COMPANY_KEYS = [
   "name",
   "legalName",

@@ -35,9 +35,9 @@ type TemplateContent = {
     label: string;
   }[];
   /**
-   * The required fields' values the institution wrote into the template (K5: "kurumunuzun
-   * metni"), by field: printed under the caller's data, so a record's own value wins. The store
-   * always gives it (`{}` when none); a content without it has none.
+   * The required fields' values the institution wrote into the template ("kurumunuzun metni"),
+   * by field: printed under the caller's data, so a record's own value wins. The store always
+   * gives it (`{}` when none); a content without it has none.
    */
   values?: Readonly<Record<string, string>>;
 };

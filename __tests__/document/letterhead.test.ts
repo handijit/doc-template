@@ -12,7 +12,7 @@ import {
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 
-/** The user's company as `data_company` gives it (D30: only its identity on a document). */
+/** The user's company as `data_company` gives it (only its identity on a document). */
 const FULL: DocumentCompany = {
   name: "Han & Dijit",
   legalName: "Örnek Oto Servis Ltd. Şti.",

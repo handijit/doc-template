@@ -15,8 +15,8 @@ templates; an editor lets the user change them.
 - **The data contract's numbers.** Money, prices, quantities, rates and dates through the
   company's formatters (`createFormat` of `@handijitcom/app-kit`); Turkish case, amounts in
   words, phone and IBAN through `@handijitcom/tr`.
-- **No look of its own (D29).** The page sizes, the letterhead, the footer and every class are
-  `@handijitcom/document-theme`'s. A document shows only the user's company (D30).
+- **No look of its own (ORTAK §15).** The page sizes, the letterhead, the footer and every class are
+  `@handijitcom/document-theme`'s. A document shows only the user's company.
 - **Closed documents.** No script runs and nothing loads: images and fonts travel inside the
   document.
 - **A versioned store** (`/sqlite`) and **an editor** (`/react`) on `@handijitcom/ui` 3.
