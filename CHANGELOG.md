@@ -4,6 +4,18 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-20
+
+### Added
+
+- `install` gives a built-in template the user never changed the program's new text: when no
+  draft of the user's waits and every publication after the install's first one is a program
+  update's (`texts.publication.programUpdate`, its note), a definition whose content differs is
+  published as the next revision, and a new name renames it. A fix to a program's template now
+  reaches the files already installed; a template the user published or has a draft of keeps the
+  user's text, and a new required field its text does not print yet is laid over the draft as
+  before.
+
 ## [1.3.4] - 2026-12-19
 
 ### Changed

@@ -58,6 +58,14 @@ type DocTemplateTexts = {
     /** `false`. */
     no: string;
   };
+  /** The store's own publication notes. */
+  publication: {
+    /**
+     * A built-in template's new text a program update published (`install`); a template whose
+     * later publications all carry it is still the program's own.
+     */
+    programUpdate: string;
+  };
   /** The template store's refusals (`DocTemplateStoreError`): `{key}`, `{name}`, `{label}` filled where given. */
   store: {
     NOT_FOUND: string;
@@ -116,6 +124,9 @@ const DOC_TEMPLATE_TEXTS: DocTemplateTexts = {
   values: {
     yes: "Evet",
     no: "Hayır",
+  },
+  publication: {
+    programUpdate: "Programın yeni sürümüyle gelen metin.",
   },
   store: {
     NOT_FOUND: "Belge şablonu bulunamadı.",

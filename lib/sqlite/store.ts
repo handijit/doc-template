@@ -344,10 +344,7 @@ const createDocTemplateStore = (
       sameTemplateContent(draft, revisionContentOf(latest))
     )
       fail("NO_CHANGES", { name: current.name as string });
-    const fields =
-      draft.layout.form === undefined
-        ? refusing(() => compileTemplate(draft.source, compileOptions).fields)
-        : formTemplateFields(draft.layout.form);
+    const fields = fieldsOf(draft);
     for (const { field, label } of draft.required)
       if (!fields.includes(field))
         fail("REQUIRED_FIELD_REMOVED", { label, field });
@@ -379,6 +376,23 @@ const createDocTemplateStore = (
       : { row, latest };
   };
 
+  /** The fields a content prints: its template's, or its form's. */
+  const fieldsOf = (content: StoredContent): readonly string[] =>
+    content.layout.form === undefined
+      ? refusing(() => compileTemplate(content.source, compileOptions).fields)
+      : formTemplateFields(content.layout.form);
+
+  /**
+   * Whether a built-in template is still the program's own: no draft of the user's waiting, and
+   * every publication after the install's first one a program update's (its note).
+   */
+  const isProgramOwn = (row: Row, latest: Row): boolean =>
+    sameTemplateContent(draftOf(row), revisionContentOf(latest)) &&
+    all(
+      "SELECT note FROM doctemplate_revision WHERE template_id = ? AND revision_no > 1",
+      row.id as string
+    ).every((revision) => revision.note === texts.publication.programUpdate);
+
   return {
     install: (definitions) =>
       tx(() => {
@@ -395,9 +409,43 @@ const createDocTemplateStore = (
             continue;
           }
           if (existing.builtin !== 1) continue;
-          const { content } = checkTemplateDefinition(texts, definition);
+          const { name, content } = checkTemplateDefinition(texts, definition);
           const draft = draftOf(existing);
           const required = unionRequired(draft.required, content.required);
+          const latest = latestRow(existing.id as string);
+          const shipped: StoredContent = {
+            ...content,
+            required,
+            values: { ...draft.values, ...content.values },
+          };
+          // A template the user never changed takes the program's new text (a fix reaches the
+          // files already installed), published with the program's note; a required field its
+          // text does not print yet is laid over the draft instead, as for a changed one.
+          if (
+            latest !== undefined &&
+            isProgramOwn(existing, latest) &&
+            required.every(({ field }) => fieldsOf(shipped).includes(field))
+          ) {
+            if (!sameTemplateContent(shipped, revisionContentOf(latest))) {
+              const written = writeDraft(
+                existing,
+                existing.version as number,
+                name,
+                shipped
+              );
+              publishRow(
+                findRow(written.id),
+                written.version,
+                texts.publication.programUpdate
+              );
+            } else if (name !== existing.name)
+              templates.update(
+                existing.id as string,
+                existing.version as number,
+                { name }
+              );
+            continue;
+          }
           if (required.length !== draft.required.length)
             templates.update(
               existing.id as string,

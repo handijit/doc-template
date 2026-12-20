@@ -73,6 +73,64 @@ describe("install", () => {
     expect(store.get("privacy.consent").version).toBe(2);
   });
 
+  test("a built-in template the user never changed takes the program's new text, as a new revision", () => {
+    const { store } = setup();
+    store.install([CARD]);
+    const card = store.get("people.card");
+    store.install([{ ...CARD, source: `${CARD.source}<p>Yeni</p>` }]);
+    expect(store.published("people.card")).toMatchObject({
+      revisionNo: 2,
+      note: "Programın yeni sürümüyle gelen metin.",
+    });
+    expect(store.get("people.card")).toMatchObject({
+      hasUnpublishedChanges: false,
+      draft: { source: `${CARD.source}<p>Yeni</p>` },
+    });
+    // The same text again publishes nothing; a later version is the program's again.
+    store.install([{ ...CARD, source: `${CARD.source}<p>Yeni</p>` }]);
+    expect(store.revisions(card.id)).toHaveLength(2);
+    store.install([
+      { ...CARD, name: "Kimlik kartı", source: `${CARD.source}<p>Üç</p>` },
+    ]);
+    expect(store.published("people.card")).toMatchObject({ revisionNo: 3 });
+    expect(store.get("people.card").name).toBe("Kimlik kartı");
+    // A new name alone renames it, with nothing published.
+    store.install([
+      { ...CARD, name: "Kart", source: `${CARD.source}<p>Üç</p>` },
+    ]);
+    expect(store.get("people.card").name).toBe("Kart");
+    expect(store.revisions(card.id)).toHaveLength(3);
+  });
+
+  test("a template the user published or has a draft of keeps the user's text", () => {
+    const { store } = setup();
+    store.install([CARD, CERTIFICATE]);
+    // Published by the user: their revision stays in print.
+    const card = store.get("people.card");
+    const changed = store.saveDraft(card.id, card.version, {
+      source: "<p>{{ad}}</p>",
+    });
+    store.publish(changed.id, changed.version, { note: "Kurumun kartı" });
+    // A draft of theirs waiting: it is not replaced.
+    const certificate = store.get("assessment.certificate");
+    store.saveDraft(certificate.id, certificate.version, {
+      source: "<p>Taslak</p>",
+    });
+    store.install([
+      { ...CARD, source: `${CARD.source}<p>Yeni</p>` },
+      { ...CERTIFICATE, source: `${CERTIFICATE.source}<p>Yeni</p>` },
+    ]);
+    expect(store.published("people.card")).toMatchObject({
+      revisionNo: 2,
+      note: "Kurumun kartı",
+    });
+    expect(store.get("assessment.certificate")).toMatchObject({
+      hasUnpublishedChanges: true,
+      draft: { source: "<p>Taslak</p>" },
+      published: { revisionNo: 1 },
+    });
+  });
+
   test("a key the user took for a template of their own is left alone", () => {
     const { store } = setup();
     store.create({ ...CARD, name: "Benim kartım" });

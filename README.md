@@ -236,7 +236,7 @@ migrateDocTemplateSchema(db);
 const templates = createDocTemplateStore(createDataContext(db, { actor }), {
   compile: { filters, partials, conditions }, // what a template may use
 });
-templates.install(ENGINE_TEMPLATES); // every start: adds what is missing, published as revision 1
+templates.install(ENGINE_TEMPLATES); // every start: adds what is missing, updates what the user never changed
 const printed = templates.render("service.work-order", data, {
   title: "İş emri",
   stylesheet,
@@ -248,17 +248,17 @@ For an engine's migration chain, `DOC_TEMPLATE_MODULE` (same entry) declares the
 `@handijitcom/engine-kit`'s `defineEngineModule` takes it: `doctemplate`, layer `infrastructure`,
 its tables and steps, nothing before it but `data` and `enginekit`.
 
-| Method                                                | What it does                                                                                                                                        |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `install(definitions)`                                | The program's templates that are missing, published; a built-in template's new required fields laid over it.                                        |
-| `create(definition)`                                  | A template of the user's own, a draft.                                                                                                              |
-| `list({ kind? })`, `get(idOrKey)`                     | Live templates with their draft, the revision in print and `hasUnpublishedChanges`.                                                                 |
-| `saveDraft(id, version, patch)`                       | `name`, `source`, `css`, `paper`, `lengthMm`, `margin`, `required`, `values` (the institution's own text for the required fields), a form's `form`. |
-| `discardDraft`, `restoreRevision`                     | The draft back to the revision in print, or to an earlier one.                                                                                      |
-| `publish(id, version, { note? })`                     | The draft as the next revision: it must compile, keep every required field, and differ from what is in print.                                       |
-| `revisions(id)`, `revision(id)`, `published(idOrKey)` | The history, one revision, the one in print.                                                                                                        |
-| `render`, `renderPages`, `renderForm`                 | The revision in print, printed, with its `revisionId`.                                                                                              |
-| `remove(id, version)`                                 | A template of the user's own (soft delete); a built-in one is refused.                                                                              |
+| Method                                                | What it does                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install(definitions)`                                | The program's templates that are missing, published; a built-in template the user never changed takes the program's new text as the next revision (note `texts.publication.programUpdate`); otherwise its new required fields laid over it. |
+| `create(definition)`                                  | A template of the user's own, a draft.                                                                                                                                                                                                      |
+| `list({ kind? })`, `get(idOrKey)`                     | Live templates with their draft, the revision in print and `hasUnpublishedChanges`.                                                                                                                                                         |
+| `saveDraft(id, version, patch)`                       | `name`, `source`, `css`, `paper`, `lengthMm`, `margin`, `required`, `values` (the institution's own text for the required fields), a form's `form`.                                                                                         |
+| `discardDraft`, `restoreRevision`                     | The draft back to the revision in print, or to an earlier one.                                                                                                                                                                              |
+| `publish(id, version, { note? })`                     | The draft as the next revision: it must compile, keep every required field, and differ from what is in print.                                                                                                                               |
+| `revisions(id)`, `revision(id)`, `published(idOrKey)` | The history, one revision, the one in print.                                                                                                                                                                                                |
+| `render`, `renderPages`, `renderForm`                 | The revision in print, printed, with its `revisionId`.                                                                                                                                                                                      |
+| `remove(id, version)`                                 | A template of the user's own (soft delete); a built-in one is refused.                                                                                                                                                                      |
 
 Every write goes through data's record store: journaled, synced, under the optimistic lock
 (`version`).
