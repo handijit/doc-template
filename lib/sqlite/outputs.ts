@@ -1,0 +1,350 @@
+import type { TextOverrides } from "@handijitcom/app-kit";
+import { fillText, mergeTexts } from "@handijitcom/app-kit";
+import type { DataTable, JsonValue } from "@handijitcom/data";
+import type { DataContext } from "@handijitcom/data/sqlite";
+import {
+  DOC_TEMPLATE_TEXTS,
+  DocTemplateStoreError,
+} from "@handijitcom/doc-template";
+import type {
+  DocTemplateRefusal,
+  DocTemplateTexts,
+  TemplateDefinition,
+} from "@handijitcom/doc-template";
+import type { DocumentCompany } from "@handijitcom/document-theme";
+
+import { createPrints, isRecord } from "./prints";
+import type { DocTemplateStore, RevisionPage } from "./store";
+
+type Data = Readonly<Record<string, unknown>>;
+
+/** What to print: an output, its record, one of its layouts and the output's own choices. */
+type OutputItem = {
+  /** The provider's code (`invoice`). */
+  readonly output: string;
+  /** The record's id. */
+  readonly record: string;
+  /** One of the provider's layouts by its paper; default the first. */
+  readonly layout?: string | undefined;
+  /** The output's own choices (a statement's days, a label's kind). */
+  readonly params?: Data | undefined;
+};
+
+/** An item with its layout and choices settled, as `decorate` receives it. */
+type AskedOutput = {
+  readonly output: string;
+  readonly record: string;
+  readonly layout: string;
+  readonly params: Data;
+};
+
+/** A record as an Excel file: its name and its tables (`@handijitcom/data/sheet`). */
+type OutputFile = {
+  readonly fileName: string;
+  readonly tables: readonly DataTable[];
+};
+
+/**
+ * A printed output an engine's module gives: its code, its layouts and the record's data for
+ * them. The package knows no record, channel or term: the provider reads them.
+ */
+type OutputProvider = {
+  readonly code: string;
+  /** The template of each layout by its paper (`A4`, `A5-landscape`, `receipt-80`), the default first. */
+  readonly layouts: Readonly<Record<string, TemplateDefinition>>;
+  /** The document's name in the program's words, on screen and as a file; default the template's. */
+  readonly title?: () => string;
+  /** The record's data as its templates read it, `company` at its head. */
+  readonly data: (
+    record: string,
+    company: DocumentCompany,
+    params: Data,
+    layout: string
+  ) => Data;
+  /** The record as an Excel file, for an output that has one; always the record as it is now. */
+  readonly excel?: (record: string, params: Data) => OutputFile;
+  /**
+   * Whether the document is final (an issued invoice, a receipt, a closing, a signed contract):
+   * its first printout is then kept, and every later one, on any of the layouts, comes from it
+   * (ORTAK §15). `data` must give what every layout reads, whichever is asked first. Absent or
+   * `false`: a draft, a list, a label, a statement is printed as the record stands.
+   *
+   * A text is final too and says which document of the record it is, when the record has more
+   * than one: by its choices or layout (an employee of a period, a release slip), or by when it
+   * was made final, for a record that can be opened again.
+   */
+  readonly frozen?: (
+    record: string,
+    params: Data,
+    layout: string
+  ) => boolean | string;
+  /**
+   * What is born after the document was issued, read at every printout and laid over its data
+   * field by field: a cancellation's stamp (`{ facts: { stamp }, document: { subtitle } }`), the
+   * e-document's number and ETTN. Never the document's own content.
+   */
+  readonly live?: (record: string, params: Data, layout: string) => Data;
+};
+
+/** A document drawn whole elsewhere (a label design of `@handijitcom/barcode`). */
+type WholeDocument = {
+  readonly title: string;
+  readonly html: string;
+  readonly widthMm: number;
+  readonly heightMm: number;
+};
+
+/** A printable document, for the main process (`printHtmlToPdf`, the preview). */
+type PrintedOutput = {
+  readonly html: string;
+  /** The document's name, when the provider or the whole document words it. */
+  readonly title?: string;
+  /** The layout it was printed on; `label-<w>x<h>` for a whole document. */
+  readonly paper: string;
+  readonly widthMm: number;
+  readonly heightMm: number;
+  readonly missing: readonly string[];
+  /** The template revision; `null` for a whole document and for pages of several revisions. */
+  readonly revisionId: string | null;
+};
+
+/** Options of `createOutputs`. */
+type OutputsOptions = {
+  /** The context the store was made with. */
+  readonly data: DataContext;
+  readonly store: DocTemplateStore;
+  /** The company at the head of every document, read when a document needs it. */
+  readonly company: () => DocumentCompany;
+  /** The document stylesheet (`readDocumentCss()` of `@handijitcom/print/node`). */
+  readonly stylesheet: string;
+  /** The program's words over `DOC_TEMPLATE_TEXTS` (the refusals). */
+  readonly texts?: TextOverrides<DocTemplateTexts>;
+  /** Adds to every document's data what all templates read (the program's terms); kept with a final document. */
+  readonly decorate?: (item: AskedOutput, data: Data) => Data;
+  /** A document drawn whole instead of from the output's template; `null` for the template. */
+  readonly whole?: (item: OutputItem) => WholeDocument | null;
+};
+
+/** The printed outputs of a program (`createOutputs`). */
+type Outputs = {
+  /** Adds a provider; a later one of the same code replaces it (a sector's own). */
+  readonly register: (provider: OutputProvider) => void;
+  /** Installs the templates of every provider registered (the store's `install`): every start, after `register`. The keys added. */
+  readonly install: () => string[];
+  /** One record as a printable document. A final one's first printout is kept: this writes. */
+  readonly render: (item: OutputItem) => PrintedOutput;
+  /** Several records of one output on one layout, each on a page of its own. */
+  readonly merge: (items: readonly OutputItem[]) => PrintedOutput;
+  /** The record's Excel file. */
+  readonly excel: (item: Omit<OutputItem, "layout">) => OutputFile;
+};
+
+/** `live` laid over `base`: objects field by field, anything else replaced. */
+const layOver = (base: Data, live: Data): Data => ({
+  ...base,
+  ...Object.fromEntries(
+    Object.entries(live).map(([field, value]) => {
+      const under = base[field];
+      return [
+        field,
+        isRecord(value) && isRecord(under) ? layOver(under, value) : value,
+      ];
+    })
+  ),
+});
+
+/**
+ * The printed outputs of a program over its template store: the providers the modules register,
+ * their templates, one record or several as a printable document, and Excel files. A final
+ * document is kept as it was first printed (its data, the letterhead with the logo, the template
+ * revision of every layout) and printed from that ever after. Plain functions that throw
+ * `DocTemplateStoreError`: the engine wraps them in its own operations.
+ */
+const createOutputs = ({
+  data,
+  store,
+  company,
+  stylesheet,
+  texts: textOverrides,
+  decorate = (_item, given) => given,
+  whole = () => null,
+}: OutputsOptions): Outputs => {
+  const texts = mergeTexts(DOC_TEMPLATE_TEXTS, textOverrides);
+  const providers = new Map<string, OutputProvider>();
+  const prints = createPrints(data);
+
+  const refuse = (
+    reason: DocTemplateRefusal,
+    field: string,
+    values: Readonly<Record<string, string>> = {},
+    details: Readonly<Record<string, JsonValue>> = {}
+  ): never => {
+    const message = fillText(texts.store[reason], values);
+    throw new DocTemplateStoreError(message, reason, {
+      fields: [{ field, message }],
+      details: { ...values, ...details },
+    });
+  };
+
+  const providerOf = (output: string): OutputProvider =>
+    providers.get(output) ?? refuse("OUTPUT_UNKNOWN", "output", { output });
+
+  const layoutOf = (
+    { code, layouts }: OutputProvider,
+    asked: string | undefined
+  ): { layout: string; template: TemplateDefinition } => {
+    const papers = Object.keys(layouts);
+    const layout = asked ?? (papers[0] as string);
+    return Object.hasOwn(layouts, layout)
+      ? { layout, template: layouts[layout] as TemplateDefinition }
+      : refuse(
+          "LAYOUT_UNKNOWN",
+          "layout",
+          { output: code, layout },
+          { layouts: papers }
+        );
+  };
+
+  /** An item's data and the revision it is printed with: the kept ones of a final document. */
+  const pageOf = (
+    provider: OutputProvider,
+    asked: AskedOutput,
+    companyNow: () => DocumentCompany
+  ): RevisionPage => {
+    const { output, record, layout, params } = asked;
+    const template = provider.layouts[layout] as TemplateDefinition;
+    const current = (): Data =>
+      decorate(asked, provider.data(record, companyNow(), params, layout));
+    const over = (base: Data): Data =>
+      provider.live === undefined
+        ? base
+        : layOver(base, provider.live(record, params, layout));
+    const final = provider.frozen?.(record, params, layout) ?? false;
+    if (final === false)
+      return {
+        data: over(current()),
+        revisionId: store.published(template.key).id,
+      };
+    const name = { output, record, document: final === true ? "" : final };
+    const kept =
+      prints.find(name) ??
+      prints.keep(name, {
+        data: current(),
+        revisions: Object.fromEntries(
+          Object.entries(provider.layouts).map(([paper, { key }]) => [
+            paper,
+            store.published(key).id,
+          ])
+        ),
+      });
+    return {
+      data: over(kept.data),
+      // A layout the program gained after the document was printed: its template's first
+      // revision, which never changes either.
+      revisionId:
+        kept.revisions[layout] ??
+        (store.revisions(store.get(template.key).id).at(-1) as { id: string })
+          .id,
+    };
+  };
+
+  /** The company read once per call, and only when a page needs it. */
+  const companyOnce = (): (() => DocumentCompany) => {
+    let read: DocumentCompany | undefined;
+    return () => (read ??= company());
+  };
+
+  /** Prints the items: in one transaction, so a document that cannot be printed is not kept. */
+  const print = (
+    items: readonly OutputItem[],
+    draw: (
+      pages: readonly RevisionPage[],
+      options: { title: string; stylesheet: string }
+    ) => Omit<PrintedOutput, "title" | "paper">
+  ): PrintedOutput =>
+    data.transaction(() => {
+      const first = items[0] as OutputItem;
+      const provider = providerOf(first.output);
+      const { layout, template } = layoutOf(provider, first.layout);
+      if (
+        items.some(
+          (item) =>
+            item.output !== first.output ||
+            layoutOf(provider, item.layout).layout !== layout
+        )
+      )
+        refuse("MERGE_MIXED", "items");
+      const companyNow = companyOnce();
+      const title = provider.title?.();
+      const printed = draw(
+        items.map(({ output, record, params = {} }) =>
+          pageOf(provider, { output, record, layout, params }, companyNow)
+        ),
+        { title: title ?? template.name, stylesheet }
+      );
+      return {
+        html: printed.html,
+        ...(title === undefined ? {} : { title }),
+        paper: layout,
+        widthMm: printed.widthMm,
+        heightMm: printed.heightMm,
+        missing: printed.missing,
+        revisionId: printed.revisionId,
+      };
+    });
+
+  return {
+    register: (provider) => {
+      if (Object.keys(provider.layouts).length === 0)
+        throw new TypeError(`createOutputs: ${provider.code} has no layout`);
+      providers.set(provider.code, provider);
+    },
+    install: () =>
+      store.install(
+        [...providers.values()].flatMap((provider) =>
+          Object.values(provider.layouts)
+        )
+      ),
+    render: (item) => {
+      providerOf(item.output);
+      const drawn = whole(item);
+      if (drawn !== null)
+        return {
+          html: drawn.html,
+          title: drawn.title,
+          paper: `label-${String(drawn.widthMm)}x${String(drawn.heightMm)}`,
+          widthMm: drawn.widthMm,
+          heightMm: drawn.heightMm,
+          missing: [],
+          revisionId: null,
+        };
+      return print([item], ([page], options) => {
+        const { revisionId, data: values } = page as RevisionPage;
+        return store.renderRevision(revisionId, values, options);
+      });
+    },
+    merge: (items) => {
+      if (items.length === 0)
+        throw new TypeError("createOutputs: merge needs at least one item");
+      return print(items, store.renderRevisionPages);
+    },
+    excel: ({ output, record, params = {} }) => {
+      const { excel } = providerOf(output);
+      return excel === undefined
+        ? refuse("EXCEL_UNKNOWN", "output", { output })
+        : excel(record, params);
+    },
+  };
+};
+
+export type {
+  AskedOutput,
+  OutputFile,
+  OutputItem,
+  OutputProvider,
+  Outputs,
+  OutputsOptions,
+  PrintedOutput,
+  WholeDocument,
+};
+export { createOutputs };

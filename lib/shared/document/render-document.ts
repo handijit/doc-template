@@ -4,6 +4,7 @@ import type {
   RenderOptions,
 } from "../language/compile";
 import { compileTemplate } from "../language/compile";
+import type { RenderResult } from "../language/render";
 import type { DocumentOptions, PrintableDocument } from "./create-document";
 import { createDocument } from "./create-document";
 
@@ -38,6 +39,20 @@ const renderDocument = (
   return { ...createDocument(output, options), missing };
 };
 
+/** Rendered pages as one document, each on a page of its own; the fields any lacked, each once. */
+const layPages = (
+  pages: readonly RenderResult[],
+  options: DocumentOptions
+): RenderedDocument => ({
+  ...createDocument(
+    pages
+      .map(({ output }) => `<section class="hd-sheet">${output}</section>`)
+      .join(""),
+    options
+  ),
+  missing: [...new Set(pages.flatMap((page) => page.missing))],
+});
+
 /**
  * Renders an HTML template once per record and lays the results out as one printable
  * document, each record on a page of its own (`hd-sheet`): the cards of a class on a card
@@ -62,16 +77,11 @@ const renderDocumentPages = (
     throw new TypeError(
       'renderDocumentPages: a document needs a template compiled in "html" mode'
     );
-  const missing = new Set<string>();
-  const body = records
-    .map((record) => {
-      const result = compiled.render(record, options);
-      for (const field of result.missing) missing.add(field);
-      return `<section class="hd-sheet">${result.output}</section>`;
-    })
-    .join("");
-  return { ...createDocument(body, options), missing: [...missing] };
+  return layPages(
+    records.map((record) => compiled.render(record, options)),
+    options
+  );
 };
 
 export type { RenderDocumentOptions, RenderedDocument };
-export { renderDocument, renderDocumentPages };
+export { layPages, renderDocument, renderDocumentPages };

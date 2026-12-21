@@ -66,7 +66,24 @@ type DocTemplateTexts = {
      */
     programUpdate: string;
   };
-  /** The template store's refusals (`DocTemplateStoreError`): `{key}`, `{name}`, `{label}` filled where given. */
+  /** The words of `callListTemplate`. */
+  callList: {
+    /** The template's name. */
+    name: string;
+    /** The section's heading above the list. */
+    heading: string;
+    /** The column headings; `account` is the person the program calls (müşteri, danışan, veli). */
+    account: string;
+    phone: string;
+    subject: string;
+    dueOn: string;
+    note: string;
+    /** Printed when no row is to be called. */
+    empty: string;
+    /** The line under the list. */
+    hint: string;
+  };
+  /** The template store's refusals (`DocTemplateStoreError`): `{key}`, `{name}`, `{label}`, `{output}`, `{layout}` filled where given. */
   store: {
     NOT_FOUND: string;
     KEY_TAKEN: string;
@@ -75,6 +92,14 @@ type DocTemplateTexts = {
     NO_CHANGES: string;
     BUILTIN: string;
     REQUIRED_FIELD_REMOVED: string;
+    /** An output no provider is registered for: `{output}` (`createOutputs`). */
+    OUTPUT_UNKNOWN: string;
+    /** A layout the output does not have: `{output}`, `{layout}`. */
+    LAYOUT_UNKNOWN: string;
+    /** Records of different outputs or layouts asked as one file. */
+    MERGE_MIXED: string;
+    /** An output with no Excel file: `{output}`. */
+    EXCEL_UNKNOWN: string;
     /** What is wrong with a field of the input, by field. */
     fields: {
       key: string;
@@ -128,6 +153,17 @@ const DOC_TEMPLATE_TEXTS: DocTemplateTexts = {
   publication: {
     programUpdate: "Programın yeni sürümüyle gelen metin.",
   },
+  callList: {
+    name: "Arama listesi",
+    heading: "ARANACAK MÜŞTERİLER",
+    account: "Müşteri",
+    phone: "Telefon",
+    subject: "Konu",
+    dueOn: "Vade",
+    note: "Not",
+    empty: "Aranacak satır yok.",
+    hint: "Aramada randevu verilirse listede işaretleyin.",
+  },
   store: {
     NOT_FOUND: "Belge şablonu bulunamadı.",
     KEY_TAKEN: "“{key}” anahtarlı bir belge şablonu zaten var.",
@@ -139,6 +175,11 @@ const DOC_TEMPLATE_TEXTS: DocTemplateTexts = {
       "“{name}” şablonu programla gelir, silinemez; taslağını değiştirebilirsiniz.",
     REQUIRED_FIELD_REMOVED:
       "“{label}” alanı şablondan çıkarılamaz: kurumunuzun metni bu alana yazılır.",
+    OUTPUT_UNKNOWN: "Bu belge çıktısı tanımlı değil.",
+    LAYOUT_UNKNOWN: "Bu belge bu düzende basılmaz.",
+    MERGE_MIXED:
+      "Tek dosyada yalnız aynı belge çıktısının aynı düzeni birleştirilir.",
+    EXCEL_UNKNOWN: "Bu belgenin Excel dosyası yok.",
     fields: {
       key: "Anahtar küçük harf, rakam, nokta, “_” ya da “-” içerir ve en çok 80 karakterdir.",
       name: "Şablonun adı boş olamaz (en çok 120 karakter).",

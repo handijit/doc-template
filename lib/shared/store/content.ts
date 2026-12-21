@@ -9,11 +9,16 @@ import { createDocument } from "../document/create-document";
 import type { DocumentOptions } from "../document/create-document";
 import type { RenderedDocument } from "../document/render-document";
 import {
+  layPages,
   renderDocument,
   renderDocumentPages,
 } from "../document/render-document";
-import type { CompileOptions, RenderOptions } from "../language/compile";
-import { checkRequired } from "../language/compile";
+import type {
+  CompiledTemplate,
+  CompileOptions,
+  RenderOptions,
+} from "../language/compile";
+import { checkRequired, compileTemplate } from "../language/compile";
 import { isContainer } from "../language/resolve";
 import { formOf } from "../form/check-form";
 import type { DocTemplateTexts } from "../texts/texts";
@@ -350,11 +355,45 @@ const renderStoredTemplatePages = (
     documentOptions(stored, options)
   );
 
-export type { CheckedDefinition, RenderStoredOptions };
+/** A page of `renderStoredPages`: its own content (a revision's) and its data. */
+type StoredPage = {
+  readonly content: TemplateContent;
+  readonly data: Readonly<Record<string, unknown>>;
+};
+
+/**
+ * Pages of one template printed with different contents as one document: each page with its own
+ * revision's text, values and required fields (documents kept as they were first printed). The
+ * paper and the margins are the first page's; each content's CSS is there once.
+ */
+const renderStoredPages = (
+  pages: readonly StoredPage[],
+  options: RenderStoredOptions
+): RenderedDocument => {
+  const [first] = pages;
+  if (first === undefined)
+    throw new TypeError("renderStoredPages: expected at least one page");
+  const compiled = new Map<TemplateContent, CompiledTemplate>();
+  const results = pages.map((page) => {
+    const pageOptions = documentOptions(page, options);
+    const template =
+      compiled.get(page.content) ??
+      compileTemplate(page.content.source, pageOptions);
+    compiled.set(page.content, template);
+    return template.render(withValues(page, page.data), pageOptions);
+  });
+  return layPages(results, {
+    ...documentOptions(first, options),
+    css: [...new Set(pages.map((page) => page.content.css))].join("\n"),
+  });
+};
+
+export type { CheckedDefinition, RenderStoredOptions, StoredPage };
 export {
   checkTemplateDefinition,
   checkTemplateDraft,
   checkPublicationNote,
+  renderStoredPages,
   renderStoredTemplate,
   renderStoredTemplatePages,
   sameTemplateContent,

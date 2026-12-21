@@ -20,7 +20,7 @@ templates; an editor lets the user change them.
 - **Closed documents.** No script runs and nothing loads: images and fonts travel inside the
   document.
 - **A versioned store** (`/sqlite`) and **an editor** (`/react`) on `@handijitcom/ui` 3.
-- 443 tests, 100 % coverage.
+- 471 tests, 100 % coverage.
 
 ## Table of contents
 
@@ -33,6 +33,7 @@ templates; an editor lets the user change them.
 - [Documents](#documents)
 - [Pre-printed forms](#pre-printed-forms)
 - [The template store](#the-template-store)
+- [Printed outputs](#printed-outputs)
 - [The template editor](#the-template-editor)
 - [Errors and refusals](#errors-and-refusals)
 - [Semantics](#semantics)
@@ -221,9 +222,10 @@ offsets?, dpi?, sheet?, required? })` fills it as one page in the theme's look;
 ## The template store
 
 `@handijitcom/doc-template/sqlite` runs in the data process over the program's
-`@handijitcom/data` context. Its tables are `doctemplate_template` (main) and
-`doctemplate_revision` (ledger), made in one step by `migrateDocTemplateSchema(db)` after
-`migrateDataTables` (version in `doctemplate_schema`).
+`@handijitcom/data` context. Its tables are `doctemplate_template` (main),
+`doctemplate_revision` (ledger), `doctemplate_print` (ledger) and `doctemplate_logo` (content),
+made by `migrateDocTemplateSchema(db)` after `migrateDataTables` (version in
+`doctemplate_schema`).
 
 ```ts
 import { createDataContext } from "@handijitcom/data/sqlite";
@@ -257,11 +259,69 @@ its tables and steps, nothing before it but `data` and `enginekit`.
 | `discardDraft`, `restoreRevision`                     | The draft back to the revision in print, or to an earlier one.                                                                                                                                                                              |
 | `publish(id, version, { note? })`                     | The draft as the next revision: it must compile, keep every required field, and differ from what is in print.                                                                                                                               |
 | `revisions(id)`, `revision(id)`, `published(idOrKey)` | The history, one revision, the one in print.                                                                                                                                                                                                |
+| `renderRevision`, `renderRevisionPages`               | A given revision printed; pages each with their own revision.                                                                                                                                                                               |
 | `render`, `renderPages`, `renderForm`                 | The revision in print, printed, with its `revisionId`.                                                                                                                                                                                      |
 | `remove(id, version)`                                 | A template of the user's own (soft delete); a built-in one is refused.                                                                                                                                                                      |
 
 Every write goes through data's record store: journaled, synced, under the optimistic lock
 (`version`).
+
+## Printed outputs
+
+`createOutputs` (`/sqlite`) prints a program's records. Modules register providers; the package
+knows no record, channel or term, and the engine wraps the functions in its own operations.
+
+```ts
+const outputs = createOutputs({
+  data, // the store's context
+  store: templates,
+  company: () => letterhead(), // DocumentCompany, read when a document needs it
+  stylesheet,
+  decorate: (item, values) => ({ ...values, terms }), // optional: what every template reads
+  whole: (item) => labelDesign(item), // optional: a document drawn elsewhere, or null
+});
+outputs.register({
+  code: "invoice",
+  layouts: { A4: INVOICE_TEMPLATE, "receipt-80": INVOICE_ROLL }, // the first is the default
+  data: (id, company, params, layout) => invoiceData(id, company),
+  excel: (id, params) => ({ fileName: "fatura.xlsx", tables }), // optional
+  frozen: (id) => isIssued(id),
+  live: (id) => ({ facts: { stamp, eDocumentNumber, eDocumentUuid } }),
+});
+outputs.install(); // every start, after the providers
+outputs.render({ output: "invoice", record: id, layout: "A4" });
+outputs.merge([
+  { output: "invoice", record: a },
+  { output: "invoice", record: b },
+]);
+outputs.excel({ output: "invoice", record: id });
+```
+
+**A final document never changes.** When `frozen` answers `true`, the first `render` or `merge`
+(a preview too) keeps the data, the letterhead with the logo and the template revision of every
+layout; every later printout, on any layout, comes from them. So:
+
+- `render` and `merge` write. A document that cannot be printed is not kept.
+- The kept copy is found by output and record, not by `params` or `layout`: `data` gives what
+  every layout reads. A record with several documents of one output, or one that can be opened
+  again and finalised anew, answers a text naming the document (`"2026-12-01"`).
+- `live` is read at every printout and laid over the data field by field: the cancellation's
+  stamp, the e-document's number and ETTN. Lists and values are replaced, objects merged. A
+  template with no stamp of its own shows one in the letterhead's `document.subtitle`.
+- Leave `frozen` out for drafts, labels, lists and statements.
+- `decorate`'s result is kept with the document. `title`, the stylesheet, and the program's
+  formats and partials are the running version's.
+- `merge` prints each page with its own revision, on the first page's paper.
+- The values must have a JSON form (no `bigint`).
+
+**Disposal.** `purgePrints(data, recordIds, { reason })` destroys the kept printouts of the given
+records and their values in the journal, and leaves a tombstone. Call it in the disposal's
+transaction with every record whose documents name the person; an anonymised record that stays is
+kept again, as it then stands, at its next printout. The kept printout of a sample record is
+marked as sample data and goes with it (`removeSampleData`).
+
+`callListTemplate({ key?, name?, texts? })` (the pure entry) is the list of people to call; its
+data is `company`, `document` and `rows` (`position`, `account`, `phone`, `title`, `dueOn`).
 
 ## The template editor
 
@@ -304,12 +364,12 @@ the screen. The words are `DOC_TEMPLATE_EDITOR_TEXTS`, laid over by `DocTemplate
 - **`DocTemplateStoreError`** (the store): `@handijitcom/data`'s `ServiceError` with the ORTAK
   §10 codes and `reason` (also `details.reason`):
 
-| `code`         | `reason`                                              |
-| -------------- | ----------------------------------------------------- |
-| `NOT_FOUND`    | `NOT_FOUND`                                           |
-| `CONFLICT`     | `KEY_TAKEN`                                           |
-| `INVALID`      | `INVALID_INPUT`, `REQUIRED_FIELD_REMOVED`, `TEMPLATE` |
-| `WRONG_STATUS` | `NOT_PUBLISHED`, `NO_CHANGES`, `BUILTIN`              |
+| `code`         | `reason`                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| `NOT_FOUND`    | `NOT_FOUND`, `OUTPUT_UNKNOWN`                                                                           |
+| `CONFLICT`     | `KEY_TAKEN`                                                                                             |
+| `INVALID`      | `INVALID_INPUT`, `REQUIRED_FIELD_REMOVED`, `TEMPLATE`, `LAYOUT_UNKNOWN`, `MERGE_MIXED`, `EXCEL_UNKNOWN` |
+| `WRONG_STATUS` | `NOT_PUBLISHED`, `NO_CHANGES`, `BUILTIN`                                                                |
 
 `TEMPLATE` is a template the language refuses at publish or print, its position in `details`
 (`template`, `line`, `column`, `offset`, `partial`, `subject`). A stale `version` is data's
@@ -345,9 +405,9 @@ From `npm run size`:
 
 | File               | Raw       | Gzip     |
 | ------------------ | --------- | -------- |
-| `build/index.mjs`  | 104.96 kB | 29.30 kB |
-| `build/sqlite.mjs` | 18.63 kB  | 5.11 kB  |
-| `build/react.mjs`  | 17.28 kB  | 5.19 kB  |
+| `build/index.mjs`  | 108.44 kB | 30.51 kB |
+| `build/sqlite.mjs` | 34.80 kB  | 9.39 kB  |
+| `build/react.mjs`  | 17.28 kB  | 5.18 kB  |
 | `build/styles.css` | 2.69 kB   | 0.70 kB  |
 
 ## Contributing

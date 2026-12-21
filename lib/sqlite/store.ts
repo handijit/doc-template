@@ -14,6 +14,7 @@ import {
   formTemplateFields,
   TemplateError,
   renderStoredForm,
+  renderStoredPages,
   renderStoredTemplate,
   renderStoredTemplatePages,
   sameTemplateContent,
@@ -48,6 +49,12 @@ type DocTemplateStoreOptions = {
 
 /** A published revision and the template it belongs to, after `publish`. */
 type Publication = { template: StoredTemplate; revision: TemplateRevision };
+
+/** A page of `renderRevisionPages`: its data and the revision it is printed with. */
+type RevisionPage = {
+  readonly revisionId: string;
+  readonly data: Readonly<Record<string, unknown>>;
+};
 
 /** The template store over the program's database (the data process). */
 type DocTemplateStore = {
@@ -111,6 +118,20 @@ type DocTemplateStore = {
     records: readonly Readonly<Record<string, unknown>>[],
     options: RenderStoredOptions
   ) => RenderedDocument & { revisionId: string };
+  /** Prints the given revision with the data (a document kept as it was first printed). */
+  renderRevision: (
+    revisionId: string,
+    data: Readonly<Record<string, unknown>>,
+    options: RenderStoredOptions
+  ) => RenderedDocument & { revisionId: string };
+  /**
+   * Prints each page with its own revision, as one document on the first page's paper;
+   * `revisionId` is `null` when the pages have more than one.
+   */
+  renderRevisionPages: (
+    pages: readonly RevisionPage[],
+    options: RenderStoredOptions
+  ) => RenderedDocument & { revisionId: string | null };
   /**
    * Fills the revision in print of a pre-printed form (a cheque leaf, a note, a label) with the
    * data, aligned by the printer's calibration the program saved for the form (`offsets`); the
@@ -393,6 +414,18 @@ const createDocTemplateStore = (
       row.id as string
     ).every((revision) => revision.note === texts.publication.programUpdate);
 
+  const revisionOf = (revisionId: string): TemplateRevision => {
+    const [row] = all(
+      `SELECT r.*, t.key AS template_key FROM doctemplate_revision r
+         JOIN doctemplate_template t ON t.id = r.template_id
+        WHERE r.id = ?`,
+      revisionId
+    );
+    return row === undefined
+      ? fail("NOT_FOUND", { key: revisionId })
+      : toRevision(row, row.template_key as string);
+  };
+
   return {
     install: (definitions) =>
       tx(() => {
@@ -515,17 +548,7 @@ const createDocTemplateStore = (
         row.id as string
       ).map((revision) => toRevision(revision, row.key as string));
     },
-    revision: (revisionId) => {
-      const [row] = all(
-        `SELECT r.*, t.key AS template_key FROM doctemplate_revision r
-           JOIN doctemplate_template t ON t.id = r.template_id
-          WHERE r.id = ?`,
-        revisionId
-      );
-      return row === undefined
-        ? fail("NOT_FOUND", { key: revisionId })
-        : toRevision(row, row.template_key as string);
-    },
+    revision: revisionOf,
     published: (idOrKey) => {
       const { row, latest } = publishedRow(idOrKey);
       return toRevision(latest, row.key as string);
@@ -556,6 +579,39 @@ const createDocTemplateStore = (
         revisionId: latest.id as string,
       };
     },
+    renderRevision: (revisionId, values, renderOptions) => {
+      const stored = revisionOf(revisionId);
+      return {
+        ...refusing(() =>
+          renderStoredTemplate(stored, values, {
+            ...compileOptions,
+            ...renderOptions,
+          })
+        ),
+        revisionId,
+      };
+    },
+    renderRevisionPages: (pages, renderOptions) => {
+      const contents = new Map(
+        [...new Set(pages.map((page) => page.revisionId))].map((id) => [
+          id,
+          revisionOf(id).content,
+        ])
+      );
+      const [only, ...others] = contents.keys();
+      return {
+        ...refusing(() =>
+          renderStoredPages(
+            pages.map((page) => ({
+              content: contents.get(page.revisionId) as TemplateContent,
+              data: page.data,
+            })),
+            { ...compileOptions, ...renderOptions }
+          )
+        ),
+        revisionId: others.length === 0 ? (only as string) : null,
+      };
+    },
     renderForm: (idOrKey, values, renderOptions) => {
       const { latest } = publishedRow(idOrKey);
       const stored = { content: revisionContentOf(latest) };
@@ -575,5 +631,10 @@ const createDocTemplateStore = (
   };
 };
 
-export type { DocTemplateStore, DocTemplateStoreOptions, Publication };
+export type {
+  DocTemplateStore,
+  DocTemplateStoreOptions,
+  Publication,
+  RevisionPage,
+};
 export { createDocTemplateStore };

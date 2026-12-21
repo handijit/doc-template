@@ -27,6 +27,7 @@ import { renderDocument, TemplateError } from "@handijitcom/doc-template";
 import { checkDraft, TemplateEditor } from "@handijitcom/doc-template/react";
 import {
   createDocTemplateStore,
+  createOutputs,
   migrateDocTemplateSchema,
 } from "@handijitcom/doc-template/sqlite";
 import { readDocumentCss } from "@handijitcom/print/node";
@@ -51,11 +52,24 @@ if (
 const db = new DatabaseSync(":memory:");
 migrateDataTables(db);
 migrateDocTemplateSchema(db);
-const store = createDocTemplateStore(createDataContext(db));
+const context = createDataContext(db);
+const store = createDocTemplateStore(context);
 store.install([{ key: "service.work-order", name: "İş emri", kind: "work_order", source }]);
 const printed = store.render("service.work-order", data, { title: "İş emri", stylesheet });
 if (printed.html !== document.html || typeof printed.revisionId !== "string")
   throw new Error("ESM: the sqlite entry is broken");
+let company = data.company;
+const outputs = createOutputs({ data: context, store, stylesheet, company: () => company });
+outputs.register({
+  code: "work-order",
+  layouts: { A4: { key: "service.work-order", name: "İş emri", kind: "work_order", source } },
+  data: (_record, head) => ({ ...data, company: head }),
+  frozen: () => true,
+});
+const issued = outputs.render({ output: "work-order", record: "1" });
+company = { name: "Yeni Unvan" };
+if (issued.html !== document.html || outputs.render({ output: "work-order", record: "1" }).html !== issued.html)
+  throw new Error("ESM: a final document is not kept");
 
 const check = checkDraft(store.get("service.work-order").draft, {
   name: "İş emri", stylesheet, sample: data, compile: {}, texts: (await import("@handijitcom/doc-template")).DOC_TEMPLATE_TEXTS,
@@ -77,7 +91,7 @@ if (renderTemplate("{{a | upper}}", { a: "iğdır" }, { mode: "text" }).output !
 const db = new DatabaseSync(":memory:");
 migrateDataTables(db);
 migrateDocTemplateSchema(db);
-if (docTemplateSchemaVersion(db) !== 1) throw new Error("CJS: the sqlite entry is broken");
+if (docTemplateSchemaVersion(db) !== 2) throw new Error("CJS: the sqlite entry is broken");
 if (DOC_TEMPLATE_EDITOR_TEXTS.publish !== "Yayımla") throw new Error("CJS: the react entry is broken");
 console.log("@handijitcom/doc-template and its /sqlite, /react entries: CJS OK");
 JS

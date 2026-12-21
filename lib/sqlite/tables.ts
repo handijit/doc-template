@@ -54,10 +54,49 @@ const revision = /* @__PURE__ */ defineTable({
     "A published revision (yayımlanmış sürüm) of a template, kept for good: a document records the revision it was printed with.",
 });
 
+const logo = /* @__PURE__ */ defineTable({
+  name: "doctemplate_logo",
+  prefix: PREFIX,
+  class: "content",
+  columns: {
+    hash: { type: "hash" },
+    image: { type: "text" },
+    created_at: { type: "instant" },
+  },
+  description:
+    "A company logo a kept document was printed with (a data: URL), once per image, keyed by its SHA-256.",
+});
+
+const print = /* @__PURE__ */ defineTable({
+  name: "doctemplate_print",
+  prefix: PREFIX,
+  class: "ledger",
+  columns: {
+    // Unique: `<output>:<record>:<document>`; two files that printed the same document offline
+    // meet as a recorded conflict (§11.5).
+    print_key: { type: "text", businessKey: true },
+    output: { type: "text" },
+    record_id: { type: "text" },
+    document: { type: "text" },
+    data: { type: "json" },
+    // The revision each layout is printed with, by paper.
+    revisions: { type: "json" },
+    logo_hash: {
+      type: "hash",
+      nullable: true,
+      references: "doctemplate_logo",
+    },
+  },
+  description:
+    "A final document as it was first printed (basılmış belge): its data with the company's letterhead and the template revision of every layout; every later printout comes from it.",
+});
+
 /** The module's tables, as `@handijitcom/data`'s registry reads them. */
 const DOC_TEMPLATE_TABLES = Object.freeze({
   template,
   revision,
+  logo,
+  print,
   schema: schemaTable(PREFIX),
 });
 

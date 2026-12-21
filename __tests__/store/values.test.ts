@@ -81,8 +81,8 @@ describe("the store's schema version", () => {
     const bare = new DatabaseSync(":memory:");
     migrateDataTables(bare);
     expect(docTemplateSchemaVersion(bare)).toBe(0);
-    expect(DOC_TEMPLATE_SCHEMA_VERSION).toBe(1);
-    expect(docTemplateSchemaVersion(openDb())).toBe(1);
+    expect(DOC_TEMPLATE_SCHEMA_VERSION).toBe(2);
+    expect(docTemplateSchemaVersion(openDb())).toBe(2);
     // In the host's own transaction, once; a second run changes nothing.
     let calls = 0;
     const savepoint = savepointTransaction(bare);
@@ -92,9 +92,9 @@ describe("the store's schema version", () => {
     };
     expect(migrateDocTemplateSchema(bare, { transaction })).toEqual({
       from: 0,
-      to: 1,
+      to: 2,
     });
-    expect(migrateDocTemplateSchema(bare)).toEqual({ from: 1, to: 1 });
+    expect(migrateDocTemplateSchema(bare)).toEqual({ from: 2, to: 2 });
     expect(calls).toBeGreaterThan(0);
   });
 });

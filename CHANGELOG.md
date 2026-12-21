@@ -4,6 +4,27 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-22
+
+### Added
+
+- `/sqlite` `createOutputs`: a program's printed outputs over the template store. `register`,
+  `install`, `render`, `merge` and `excel`, with the `decorate` and `whole` ports. Refusals
+  `OUTPUT_UNKNOWN`, `LAYOUT_UNKNOWN`, `MERGE_MIXED`, `EXCEL_UNKNOWN`.
+- **A final document is kept as it was first printed** (ORTAK §15): a provider's `frozen` says
+  the record is final; its data, the company's letterhead with the logo and the template
+  revision of every layout are stored at the first printout, and every later one, on any layout,
+  comes from them. `live` lays what is born later (a cancellation's stamp, the e-document's
+  number and ETTN) over the kept data.
+- Schema step 2, only added to: `doctemplate_print` and `doctemplate_logo` (each logo once).
+  Templates and revisions are untouched; a document printed before this version is kept at its
+  next printout.
+- `purgePrints(data, records, { reason })` destroys the kept printouts of disposed records. The
+  kept printout of a sample record goes with the sample data.
+- `callListTemplate({ key, name, texts })`: the list of people to call (arama listesi, A4).
+- Store `renderRevision` and `renderRevisionPages`; pure `renderStoredPages`: pages of one
+  template, each with its own revision.
+
 ## [1.4.0] - 2026-12-20
 
 ### Added

@@ -7,6 +7,8 @@ import {
   FOOTER_PARTIAL,
   LETTERHEAD_PARTIAL,
 } from "./shared/document/company-partials";
+import { callListTemplate } from "./shared/document/call-list";
+import type { CallListOptions } from "./shared/document/call-list";
 import { createDocument } from "./shared/document/create-document";
 import type {
   DocumentOptions,
@@ -67,6 +69,7 @@ import {
   checkPublicationNote,
   checkTemplateDefinition,
   checkTemplateDraft,
+  renderStoredPages,
   renderStoredTemplate,
   renderStoredTemplatePages,
   sameTemplateContent,
@@ -74,6 +77,7 @@ import {
 import type {
   CheckedDefinition,
   RenderStoredOptions,
+  StoredPage,
 } from "./shared/store/content";
 import { DocTemplateStoreError } from "./shared/store/store-error";
 import type {
@@ -111,6 +115,7 @@ import type {
 
 export {
   BUILTIN_FILTER_NAMES,
+  callListTemplate,
   checkPublicationNote,
   checkTemplateDefinition,
   checkTemplateDraft,
@@ -130,6 +135,7 @@ export {
   renderDocument,
   renderDocumentPages,
   renderStoredForm,
+  renderStoredPages,
   renderStoredTemplate,
   renderStoredTemplatePages,
   renderTemplate,
@@ -141,6 +147,7 @@ export {
   VERIFICATION_CODE_LENGTH,
 };
 export type {
+  CallListOptions,
   ChartData,
   ChartKind,
   ChartSeries,
@@ -169,6 +176,7 @@ export type {
   RenderStoredOptions,
   RequiredField,
   StarterOptions,
+  StoredPage,
   StoredTemplate,
   TemplateContent,
   TemplateDefinition,

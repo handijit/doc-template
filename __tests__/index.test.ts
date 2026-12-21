@@ -20,6 +20,7 @@ describe("the public API", () => {
         "TemplateError",
         "VERIFICATION_CODE_ALPHABET",
         "VERIFICATION_CODE_LENGTH",
+        "callListTemplate",
         "checkPublicationNote",
         "checkTemplateDefinition",
         "checkTemplateDraft",
@@ -35,6 +36,7 @@ describe("the public API", () => {
         "renderDocument",
         "renderDocumentPages",
         "renderStoredForm",
+        "renderStoredPages",
         "renderStoredTemplate",
         "renderStoredTemplatePages",
         "renderTemplate",
@@ -50,8 +52,10 @@ describe("the public API", () => {
         "DOC_TEMPLATE_SCHEMA_VERSION",
         "DOC_TEMPLATE_TABLES",
         "createDocTemplateStore",
+        "createOutputs",
         "docTemplateSchemaVersion",
         "migrateDocTemplateSchema",
+        "purgePrints",
       ].sort()
     );
     expect(names(react)).toEqual(

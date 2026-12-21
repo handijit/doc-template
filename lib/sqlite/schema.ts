@@ -58,9 +58,40 @@ CREATE INDEX doctemplate_revision_template_idx
   ON doctemplate_revision (template_id, revision_no);
 `;
 
+/**
+ * Version 2: final documents kept as they were first printed (ORTAK §15), only added to.
+ *
+ * - `doctemplate_print`: one row per document (`print_key`), its data, its letterhead and the
+ *   revision of every layout. A disposal (`purgePrints`) and the removal of the sample data are
+ *   the only deletions.
+ * - `doctemplate_logo`: the letterhead's logo, once per image.
+ */
+const DOC_TEMPLATE_SCHEMA_V2_SQL = `
+CREATE TABLE doctemplate_logo (
+  hash TEXT PRIMARY KEY CHECK (length(hash) = 64),
+  image TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE doctemplate_print (
+  ${COMMON_COLUMNS_SQL},
+  print_key TEXT NOT NULL,
+  output TEXT NOT NULL,
+  record_id TEXT NOT NULL,
+  document TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL,
+  revisions TEXT NOT NULL,
+  logo_hash TEXT REFERENCES doctemplate_logo (hash)
+);
+CREATE UNIQUE INDEX doctemplate_print_key_idx ON doctemplate_print (print_key)
+  WHERE deleted_at IS NULL;
+CREATE INDEX doctemplate_print_record_idx ON doctemplate_print (record_id);
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const DOC_TEMPLATE_SCHEMA_STEPS: readonly string[] = [
   DOC_TEMPLATE_SCHEMA_V1_SQL,
+  DOC_TEMPLATE_SCHEMA_V2_SQL,
 ];
 
 /** The version this package's store expects. */
