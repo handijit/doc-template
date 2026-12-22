@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/doc-template",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "Document templates for Han Dijit desktop programs: a safe template language (fields, loops, formula conditions, partials; no eval, escaping always on) with Turkish money, number and date formats, printed in the corporate look of @handijitcom/document-theme on A4, A5, 80 mm and labels, a versioned template store and its editor.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
@@ -111,7 +111,7 @@
     "handijit"
   ],
   "peerDependencies": {
-    "@handijitcom/app-kit": "^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0",
+    "@handijitcom/app-kit": "^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0",
     "@handijitcom/data": "^2.0.0",
     "@handijitcom/decimal": "^1.0.0",
     "@handijitcom/document-theme": "^1.2.0",
