@@ -284,6 +284,8 @@ outputs.register({
   code: "invoice",
   layouts: { A4: INVOICE_TEMPLATE, "receipt-80": INVOICE_ROLL }, // the first is the default
   data: (id, company, params, layout) => invoiceData(id, company),
+  // optional: the name over the preview and of the file, from the data that is printed
+  title: (id, params, printed) => `Fatura ${printed.document.subtitle}`,
   excel: (id, params) => ({ fileName: "fatura.xlsx", tables }), // optional
   frozen: (id) => isIssued(id),
   live: (id) => ({ facts: { stamp, eDocumentNumber, eDocumentUuid } }),
@@ -309,8 +311,10 @@ layout; every later printout, on any layout, comes from them. So:
   stamp, the e-document's number and ETTN. Lists and values are replaced, objects merged. A
   template with no stamp of its own shows one in the letterhead's `document.subtitle`.
 - Leave `frozen` out for drafts, labels, lists and statements.
-- `decorate`'s result is kept with the document. `title`, the stylesheet, and the program's
-  formats and partials are the running version's.
+- `decorate`'s result is kept with the document. The stylesheet and the program's formats and
+  partials are the running version's; `title` is too, but reads the kept data (`printed`).
+- Merged documents with different titles are named after the first ("… ve 2 belge daha",
+  `texts.outputs.merged`).
 - `merge` prints each page with its own revision, on the first page's paper.
 - The values must have a JSON form (no `bigint`).
 

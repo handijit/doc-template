@@ -52,8 +52,13 @@ type OutputProvider = {
   readonly code: string;
   /** The template of each layout by its paper (`A4`, `A5-landscape`, `receipt-80`), the default first. */
   readonly layouts: Readonly<Record<string, TemplateDefinition>>;
-  /** The document's name in the program's words, on screen and as a file; default the template's. */
-  readonly title?: () => string;
+  /**
+   * The document's name in the program's words, over its preview and as its file; default the
+   * template's. `printed` is the data the document is printed with (a final one's kept data), so
+   * the name can say whose it is: `"Fatura F2026000184 · Can Er"`. Documents printed as one with
+   * different names take the first with the number of the others (`outputs.merged`).
+   */
+  readonly title?: (record: string, params: Data, printed: Data) => string;
   /** The record's data as its templates read it, `company` at its head. */
   readonly data: (
     record: string,
@@ -254,6 +259,26 @@ const createOutputs = ({
     return () => (read ??= company());
   };
 
+  /** The name of the documents printed together, or undefined for the template's. */
+  const titleOf = (
+    provider: OutputProvider,
+    items: readonly OutputItem[],
+    pages: readonly RevisionPage[]
+  ): string | undefined => {
+    const { title } = provider;
+    if (title === undefined) return undefined;
+    const names = items.map(({ record, params = {} }, index) =>
+      title(record, params, (pages[index] as RevisionPage).data)
+    );
+    const first = names[0] as string;
+    return names.every((name) => name === first)
+      ? first
+      : fillText(texts.outputs.merged, {
+          title: first,
+          count: String(names.length - 1),
+        });
+  };
+
   /** Prints the items: in one transaction, so a document that cannot be printed is not kept. */
   const print = (
     items: readonly OutputItem[],
@@ -275,13 +300,14 @@ const createOutputs = ({
       )
         refuse("MERGE_MIXED", "items");
       const companyNow = companyOnce();
-      const title = provider.title?.();
-      const printed = draw(
-        items.map(({ output, record, params = {} }) =>
-          pageOf(provider, { output, record, layout, params }, companyNow)
-        ),
-        { title: title ?? template.name, stylesheet }
+      const pages = items.map(({ output, record, params = {} }) =>
+        pageOf(provider, { output, record, layout, params }, companyNow)
       );
+      const title = titleOf(provider, items, pages);
+      const printed = draw(pages, {
+        title: title ?? template.name,
+        stylesheet,
+      });
       return {
         html: printed.html,
         ...(title === undefined ? {} : { title }),

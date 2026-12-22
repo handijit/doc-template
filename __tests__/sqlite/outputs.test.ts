@@ -375,6 +375,29 @@ describe("merge", () => {
     expect(merged.html.split(".x{}")).toHaveLength(2);
   });
 
+  test("the title names the record from what is printed, and a merged file after its first", () => {
+    const title = vi.fn(
+      (record: string, params: object, printed: Record<string, unknown>) =>
+        `Fatura ${record} · ${String(printed["party"])}${"ek" in params ? " (ek)" : ""}`
+    );
+    const { outputs, state } = program({}, { title });
+    const first = outputs.render(invoice("f-1"));
+    expect(first.title).toBe("Fatura f-1 · Can Er");
+    expect(first.html).toContain("<title>Fatura f-1 · Can Er</title>");
+    // The kept document still says who it was made out to.
+    state.party = "Can Yılmaz";
+    expect(outputs.render(invoice("f-1")).title).toBe("Fatura f-1 · Can Er");
+    expect(
+      outputs.render({ ...invoice("f-2"), params: { ek: true } }).title
+    ).toBe("Fatura f-2 · Can Yılmaz (ek)");
+    expect(
+      outputs.merge([invoice("f-1"), invoice("f-2"), invoice("f-3")]).title
+    ).toBe("Fatura f-1 · Can Er ve 2 belge daha");
+    expect(outputs.merge([invoice("f-1"), invoice("f-1")]).title).toBe(
+      "Fatura f-1 · Can Er"
+    );
+  });
+
   test("refuses different outputs or layouts in one file; no item is a mistake", () => {
     const { outputs, provider } = program();
     outputs.register({ ...provider, code: "copy" });

@@ -4,6 +4,20 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-22
+
+### Added
+
+- `createOutputs`: a provider's `title` takes the record, the params and the data the document is
+  printed with, so the preview and the file can name the customer or the document's number. A
+  `title` without parameters works as before. Merged documents with different titles are named
+  after the first with the number of the others (`DOC_TEMPLATE_TEXTS.outputs.merged`).
+
+### Fixed
+
+- The letterhead of a company with a blank name was drawn empty; it is reported as
+  `company.name` missing, as one without a name is.
+
 ## [1.5.0] - 2026-12-22
 
 ### Added

@@ -57,6 +57,9 @@ const companyOf = (
   if (!isContainer(company) || Array.isArray(company))
     throw new TypeError("company must be an object of the company's fields");
   if (company.name === undefined || company.name === null) return null;
+  // The letterhead of a file not set up as a company yet has a blank name.
+  if (typeof company.name === "string" && company.name.trim() === "")
+    return null;
   const picked: Record<string, unknown> = {};
   for (const key of COMPANY_KEYS)
     if (Object.hasOwn(company, key)) picked[key] = company[key];

@@ -83,6 +83,11 @@ type DocTemplateTexts = {
     /** The line under the list. */
     hint: string;
   };
+  /** The words of `createOutputs`. */
+  outputs: {
+    /** The title of documents with different titles printed as one: `{title}` the first, `{count}` the others. */
+    merged: string;
+  };
   /** The template store's refusals (`DocTemplateStoreError`): `{key}`, `{name}`, `{label}`, `{output}`, `{layout}` filled where given. */
   store: {
     NOT_FOUND: string;
@@ -163,6 +168,9 @@ const DOC_TEMPLATE_TEXTS: DocTemplateTexts = {
     note: "Not",
     empty: "Aranacak satır yok.",
     hint: "Aramada randevu verilirse listede işaretleyin.",
+  },
+  outputs: {
+    merged: "{title} ve {count} belge daha",
   },
   store: {
     NOT_FOUND: "Belge şablonu bulunamadı.",

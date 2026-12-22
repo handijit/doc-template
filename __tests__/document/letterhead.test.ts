@@ -72,7 +72,12 @@ describe("the theme's letterhead and footer partials", () => {
   });
 
   test("a missing company or company name should be listed, nothing drawn", () => {
-    for (const data of [{}, { company: null }, { company: { email: "a@b" } }])
+    for (const data of [
+      {},
+      { company: null },
+      { company: { email: "a@b" } },
+      { company: { name: " " } },
+    ])
       for (const partial of ["letterhead", "footer"])
         expect(renderTemplate(`{{> ${partial}}}`, data)).toEqual({
           output: "",
