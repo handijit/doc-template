@@ -326,6 +326,7 @@ const TemplateEditor = ({
                 action={
                   check.error.partial === null ? (
                     <Button
+                      type="button"
                       variant={UIVariant.GHOST}
                       size={UISize.SMALL}
                       onClick={goToError}
@@ -349,6 +350,7 @@ const TemplateEditor = ({
                 </span>
                 {fields.map((field) => (
                   <Button
+                    type="button"
                     key={field.name}
                     variant={UIVariant.SECONDARY}
                     size={UISize.SMALL}
@@ -368,6 +370,7 @@ const TemplateEditor = ({
               <span className="hd-template-editor__label">{words.formats}</span>
               {BUILTIN_FILTER_NAMES.map((name) => (
                 <Button
+                  type="button"
                   key={name}
                   variant={UIVariant.GHOST}
                   size={UISize.SMALL}
@@ -487,6 +490,7 @@ const TemplateEditor = ({
                       </span>
                       {onRestore !== undefined && (
                         <WriteButton
+                          type="button"
                           variant={UIVariant.GHOST}
                           size={UISize.SMALL}
                           onClick={() => void onRestore(revision.id)}
@@ -516,6 +520,7 @@ const TemplateEditor = ({
           />
           {onDiscard !== undefined && (
             <WriteButton
+              type="button"
               variant={UIVariant.GHOST}
               size={UISize.SMALL}
               disabled={!canDiscard}
@@ -525,6 +530,7 @@ const TemplateEditor = ({
             </WriteButton>
           )}
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.SMALL}
             disabled={!isDirty}
@@ -534,6 +540,7 @@ const TemplateEditor = ({
             {key("Mod+S")}
           </WriteButton>
           <WriteButton
+            type="button"
             variant={UIVariant.PRIMARY}
             size={UISize.SMALL}
             disabled={!canPublish}

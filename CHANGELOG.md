@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.1] - 2026-12-22
+
+### Fixed
+
+- No button of the template editor sends the form it stands in by itself: each says its type, and lint
+  (`handijit/button-has-type`, `@handijitcom/config` 1.6) refuses one that does not.
+
 ## [1.6.0] - 2026-12-22
 
 ### Added
