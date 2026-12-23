@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import type { TemplateDefinition } from "../../lib/index";
+import type {
+  DocTemplateStoreError,
+  TemplateDefinition,
+} from "../../lib/index";
 import {
   createOutputs,
   DOCUMENT_CHOICE_CHANNELS,
@@ -137,9 +140,9 @@ describe("the company's document choices", () => {
     ["a note too long", { note: "a".repeat(401) }],
   ])("refuse %s", (_name, input) => {
     const { outputs } = program();
-    expect(refusal(() => outputs.choices.save(input)).reason).toBe(
-      "CHOICES_INVALID"
-    );
+    expect(
+      refusal<DocTemplateStoreError>(() => outputs.choices.save(input)).reason
+    ).toBe("CHOICES_INVALID");
     expect(outputs.choices.get()).toEqual(EVERYTHING);
   });
 });

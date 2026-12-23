@@ -147,16 +147,32 @@ type OutputsOptions = {
   readonly whole?: (item: OutputItem) => WholeDocument | null;
 };
 
+/** Options of a printout. */
+type PrintoutOptions = {
+  /**
+   * `false`: a look before printing. A final document that was not printed yet is drawn as it
+   * stands and not kept; a kept one shows its kept copy. Draw it again without this when it goes
+   * to the printer or into a PDF. Default `true`.
+   */
+  readonly keep?: boolean;
+};
+
 /** The printed outputs of a program (`createOutputs`). */
 type Outputs = {
   /** Adds a provider; a later one of the same code replaces it (a sector's own). */
   readonly register: (provider: OutputProvider) => void;
   /** Installs the templates of every provider registered (the store's `install`): every start, after `register`. The keys added. */
   readonly install: () => string[];
-  /** One record as a printable document. A final one's first printout is kept: this writes. */
-  readonly render: (item: OutputItem) => PrintedOutput;
+  /** One record as a printable document. A final one's first printout is kept: this writes, unless `keep` is `false`. */
+  readonly render: (
+    item: OutputItem,
+    options?: PrintoutOptions
+  ) => PrintedOutput;
   /** Several records of one output on one layout, each on a page of its own. */
-  readonly merge: (items: readonly OutputItem[]) => PrintedOutput;
+  readonly merge: (
+    items: readonly OutputItem[],
+    options?: PrintoutOptions
+  ) => PrintedOutput;
   /** What the company switches on its documents; a final document keeps what it was issued with. */
   readonly choices: {
     readonly get: () => DocumentChoices;
@@ -249,7 +265,8 @@ const createOutputs = ({
   const pageOf = (
     provider: OutputProvider,
     asked: AskedOutput,
-    companyNow: () => DocumentCompany
+    companyNow: () => DocumentCompany,
+    isKept: boolean
   ): RevisionPage => {
     const { output, record, layout, params } = asked;
     const template = provider.layouts[layout] as TemplateDefinition;
@@ -264,14 +281,16 @@ const createOutputs = ({
         ? base
         : layOver(base, provider.live(record, params, layout));
     const final = provider.frozen?.(record, params, layout) ?? false;
-    if (final === false)
-      return {
-        data: over(current()),
-        revisionId: store.published(template.key).id,
-      };
+    const asItStands = (): RevisionPage => ({
+      data: over(current()),
+      revisionId: store.published(template.key).id,
+    });
+    if (final === false) return asItStands();
     const name = { output, record, document: final === true ? "" : final };
+    const found = prints.find(name);
+    if (found === undefined && !isKept) return asItStands();
     const kept =
-      prints.find(name) ??
+      found ??
       prints.keep(name, {
         data: current(),
         revisions: Object.fromEntries(
@@ -321,6 +340,7 @@ const createOutputs = ({
   /** Prints the items: in one transaction, so a document that cannot be printed is not kept. */
   const print = (
     items: readonly OutputItem[],
+    { keep = true }: PrintoutOptions,
     draw: (
       pages: readonly RevisionPage[],
       options: { title: string; stylesheet: string }
@@ -340,7 +360,7 @@ const createOutputs = ({
         refuse("MERGE_MIXED", "items");
       const companyNow = companyOnce();
       const pages = items.map(({ output, record, params = {} }) =>
-        pageOf(provider, { output, record, layout, params }, companyNow)
+        pageOf(provider, { output, record, layout, params }, companyNow, keep)
       );
       const title = titleOf(provider, items, pages);
       const printed = draw(pages, {
@@ -370,7 +390,7 @@ const createOutputs = ({
           Object.values(provider.layouts)
         )
       ),
-    render: (item) => {
+    render: (item, how = {}) => {
       providerOf(item.output);
       const drawn = whole(item);
       if (drawn !== null)
@@ -383,15 +403,15 @@ const createOutputs = ({
           missing: [],
           revisionId: null,
         };
-      return print([item], ([page], options) => {
+      return print([item], how, ([page], options) => {
         const { revisionId, data: values } = page as RevisionPage;
         return store.renderRevision(revisionId, values, options);
       });
     },
-    merge: (items) => {
+    merge: (items, how = {}) => {
       if (items.length === 0)
         throw new TypeError("createOutputs: merge needs at least one item");
-      return print(items, store.renderRevisionPages);
+      return print(items, how, store.renderRevisionPages);
     },
     choices: {
       get: shown,
@@ -447,6 +467,7 @@ export type {
   Outputs,
   OutputsOptions,
   PrintedOutput,
+  PrintoutOptions,
   WholeDocument,
 };
 export { createOutputs };

@@ -14,6 +14,7 @@ All notable changes to this package are documented here. The format follows
   operations of the settings screen. A provider's `choices` says what its document does with each (`on`,
   `off`, `always`, `never`); unsaid, signatures, VAT and photos are always printed. A final document keeps
   the choices it was issued with; one printed before 1.7 prints as it did.
+- `outputs.render` and `outputs.merge`: `{ keep: false }`, a preview that does not keep a final document.
 - `createDocument`: `className`, more classes on the page's root.
 
 ### Changed

@@ -241,6 +241,24 @@ describe("a final document", () => {
     expect(next.revisionId).not.toBe(first.revisionId);
   });
 
+  test("sentinel: a preview keeps nothing; the document is kept as it stands when it is printed", () => {
+    const { outputs, state, count } = program();
+    const look = { keep: false };
+    expect(outputs.render(invoice(), look).html).toContain("Can Er");
+    expect(
+      outputs.merge([invoice("f-1"), invoice("f-2")], look).html
+    ).toContain("Can Er");
+    expect(count("doctemplate_print")).toBe(0);
+    state.party = "Ada Su";
+    expect(outputs.render(invoice(), look).html).toContain("Ada Su");
+    const printed = outputs.render(invoice());
+    state.party = "Ece Ak";
+    // Once printed, a look shows the printed one; the other is still as the record stands.
+    expect(outputs.render(invoice(), look)).toEqual(printed);
+    expect(outputs.render(invoice("f-2"), look).html).toContain("Ece Ak");
+    expect(count("doctemplate_print")).toBe(1);
+  });
+
   test("another layout prints the kept data with the revision of that day", () => {
     const { outputs, state, provider, store } = program();
     outputs.render(invoice());

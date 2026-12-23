@@ -16,6 +16,7 @@ import type {
   Outputs,
   OutputsOptions,
   PrintedOutput,
+  PrintoutOptions,
   WholeDocument,
 } from "./sqlite/outputs";
 import { purgePrints } from "./sqlite/prints";
@@ -63,5 +64,6 @@ export type {
   PrintedOutput,
   Publication,
   RevisionPage,
+  PrintoutOptions,
   WholeDocument,
 };

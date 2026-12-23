@@ -336,10 +336,13 @@ operationTable(world, "core", {
 ```
 
 **A final document never changes.** When `frozen` answers `true`, the first `render` or `merge`
-(a preview too) keeps the data, the letterhead with the logo and the template revision of every
+keeps the data, the letterhead with the logo and the template revision of every
 layout; every later printout, on any layout, comes from them. So:
 
 - `render` and `merge` write. A document that cannot be printed is not kept.
+- A preview does not have to keep it: `render(item, { keep: false })` draws a document not printed yet as
+  it stands and writes nothing; a kept one shows its kept copy. Call it again without `keep` when the
+  document goes to the printer or into a PDF, and print what that call gives.
 - The kept copy is found by output and record, not by `params` or `layout`: `data` gives what
   every layout reads. A record with several documents of one output, or one that can be opened
   again and finalised anew, answers a text naming the document (`"2026-12-01"`).
