@@ -299,6 +299,42 @@ outputs.merge([
 outputs.excel({ output: "invoice", record: id });
 ```
 
+**What the company switches on its documents** (ORTAK §15). `outputs.choices` keeps the company's
+choices in the data file: the logo, the phone, the signature boxes (`hd-signs`), the VAT column
+(cells with `hd-vat`), the photos (`hd-photos`) and a note of up to 400 characters above the footer
+(`{{> footer}}`). Each provider's `choices` says what its document does with one: `on` or `off` (the
+company chooses; printed or left out until it does), `always` (what the law wants there) or `never`.
+Unsaid, the logo, the phone and the note are `on`, the rest `always`: an engine that forgets one never
+drops what the law wants. Keep an engine's rules in one table, by document:
+
+```ts
+const DOCUMENT_RULES: Record<string, DocumentChoiceRules> = {
+  delivery: { signs: "off", phone: "always", photos: "on" },
+  quote: { vat: "on" },
+};
+```
+
+The settings screen offers a choice only when a document's rules allow it and, for the signatures, the VAT
+and the photos, one of its templates prints it (`hd-signs`, `hd-vat`, `hd-photos`).
+
+A final document keeps the choices it was issued with. `documentChoiceOps(outputs)` gives the work
+of the two operations app-kit's settings screen calls (`DOCUMENT_CHOICE_CHANNELS`); the engine puts them
+in its own table, `save` a write with an undo step:
+
+```ts
+operationTable(world, "core", {
+  [DOCUMENT_CHOICE_CHANNELS.get]: operation({
+    input: z.unknown(),
+    run: choices.get,
+  }),
+  [DOCUMENT_CHOICE_CHANNELS.save]: operation({
+    input: z.unknown(),
+    undo: "Belge seçenekleri değişti",
+    run: choices.save,
+  }),
+});
+```
+
 **A final document never changes.** When `frozen` answers `true`, the first `render` or `merge`
 (a preview too) keeps the data, the letterhead with the logo and the template revision of every
 layout; every later printout, on any layout, comes from them. So:

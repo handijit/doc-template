@@ -105,6 +105,8 @@ type DocTemplateTexts = {
     MERGE_MIXED: string;
     /** An output with no Excel file: `{output}`. */
     EXCEL_UNKNOWN: string;
+    /** Document choices that are not a yes, a no or a note short enough: `{length}`. */
+    CHOICES_INVALID: string;
     /** What is wrong with a field of the input, by field. */
     fields: {
       key: string;
@@ -188,6 +190,8 @@ const DOC_TEMPLATE_TEXTS: DocTemplateTexts = {
     MERGE_MIXED:
       "Tek dosyada yalnız aynı belge çıktısının aynı düzeni birleştirilir.",
     EXCEL_UNKNOWN: "Bu belgenin Excel dosyası yok.",
+    CHOICES_INVALID:
+      "Belge seçenekleri kaydedilmedi: not en çok {length} karakter olabilir.",
     fields: {
       key: "Anahtar küçük harf, rakam, nokta, “_” ya da “-” içerir ve en çok 80 karakterdir.",
       name: "Şablonun adı boş olamaz (en çok 120 karakter).",

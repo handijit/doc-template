@@ -1,6 +1,7 @@
 import { renderFooter, renderLetterhead } from "@handijitcom/document-theme";
 import type { DocumentCompany } from "@handijitcom/document-theme";
 
+import { CHOICES_FIELD } from "./choices";
 import type { FieldPath } from "../language/ast";
 import { parsePath } from "../language/expression";
 import { isContainer, NOT_FOUND } from "../language/resolve";
@@ -41,6 +42,7 @@ const COMPANY_KEYS = [
 const path = (text: string): FieldPath => parsePath(text) as FieldPath;
 const COMPANY = path("company");
 const DOCUMENT = path("document");
+const CHOICES = path(CHOICES_FIELD);
 
 /** The value at a path, `undefined` for none. */
 const valueAt = (read: (at: FieldPath) => unknown, at: FieldPath): unknown => {
@@ -77,6 +79,14 @@ const documentText = (
     if (document[key] !== undefined && document[key] !== null)
       text[key] = document[key];
   return text as { title?: string; subtitle?: string };
+};
+
+/** The company's own note, as its document choices left it in the data (`applyChoices`). */
+const noteOf = (read: (at: FieldPath) => unknown): string => {
+  const chosen = valueAt(read, CHOICES);
+  return isContainer(chosen) && !Array.isArray(chosen)
+    ? String(chosen.note)
+    : "";
 };
 
 const MISSING_NAME: CompanyPartialOutput = {
@@ -124,7 +134,10 @@ const COMPANY_PARTIALS: Readonly<Record<string, CompanyPartial>> = {
       const company = companyOf(read);
       return company === null
         ? MISSING_NAME
-        : { output: renderFooter(company), missing: null };
+        : {
+            output: renderFooter(company, { note: noteOf(read) }),
+            missing: null,
+          };
     },
   },
 };

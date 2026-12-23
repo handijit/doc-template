@@ -4,6 +4,28 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-24
+
+### Added
+
+- **The company's document choices** (ORTAK §15): the logo, the phone, the signature boxes, the VAT
+  column, the photos and a note above the footer, kept in the data file (`doctemplate_choice`, schema 3)
+  and applied by `createOutputs`. `outputs.choices` reads and saves them, `documentChoiceOps` gives the
+  operations of the settings screen. A provider's `choices` says what its document does with each (`on`,
+  `off`, `always`, `never`); unsaid, signatures, VAT and photos are always printed. A final document keeps
+  the choices it was issued with; one printed before 1.7 prints as it did.
+- `createDocument`: `className`, more classes on the page's root.
+
+### Changed
+
+- `@handijitcom/document-theme` 1.7 is needed (the note, `hd-vat`, the classes that leave a part out).
+
+### Upgrading
+
+- Give each provider its `choices`, and the VAT cells of a line table the class `hd-vat`.
+- Put `documentChoiceOps(outputs)` in the engine's operation table under `DOCUMENT_CHOICE_CHANNELS` and add
+  `DOCUMENT_CHOICE_CHANNELS.save` to its writes. app-kit 8.16 then shows the section.
+
 ## [1.6.2] - 2026-12-22
 
 ### Changed

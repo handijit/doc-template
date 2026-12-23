@@ -25,6 +25,7 @@ const CODES: Readonly<Record<DocTemplateRefusal, DocTemplateStoreErrorCode>> = {
   LAYOUT_UNKNOWN: "INVALID",
   MERGE_MIXED: "INVALID",
   EXCEL_UNKNOWN: "INVALID",
+  CHOICES_INVALID: "INVALID",
 };
 
 /** A refusal's reason: one of `DOC_TEMPLATE_TEXTS.store`, or `TEMPLATE` for the language's own. */
@@ -36,7 +37,7 @@ type DocTemplateStoreReason = DocTemplateRefusal | "TEMPLATE";
  * correct. `reason` (also `details.reason`) says which refusal it is: `NOT_FOUND`, `KEY_TAKEN`
  * (`CONFLICT`), `INVALID_INPUT` and `REQUIRED_FIELD_REMOVED` (`INVALID`), `NOT_PUBLISHED`,
  * `NO_CHANGES` and `BUILTIN` (`WRONG_STATUS`), the outputs' `OUTPUT_UNKNOWN` (`NOT_FOUND`),
- * `LAYOUT_UNKNOWN`, `MERGE_MIXED` and `EXCEL_UNKNOWN` (`INVALID`), and `TEMPLATE` (`INVALID`): a template the
+ * `LAYOUT_UNKNOWN`, `MERGE_MIXED`, `EXCEL_UNKNOWN` and `CHOICES_INVALID` (`INVALID`), and `TEMPLATE` (`INVALID`): a template the
  * language refuses, with its position in `details` (`template`, `line`, `column`, `offset`,
  * `partial`). A stale `version` is `@handijitcom/data`'s `VERSION_CONFLICT`.
  */

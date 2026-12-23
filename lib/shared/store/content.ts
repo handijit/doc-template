@@ -5,6 +5,7 @@ import type {
   TemplateDefinition,
   TemplateLayout,
 } from "../../types/store";
+import { choiceClasses } from "../document/choices";
 import { createDocument } from "../document/create-document";
 import type { DocumentOptions } from "../document/create-document";
 import type { RenderedDocument } from "../document/render-document";
@@ -337,11 +338,10 @@ const renderStoredTemplate = (
   data: Readonly<Record<string, unknown>>,
   options: RenderStoredOptions
 ): RenderedDocument =>
-  renderDocument(
-    stored.content.source,
-    withValues(stored, data),
-    documentOptions(stored, options)
-  );
+  renderDocument(stored.content.source, withValues(stored, data), {
+    ...documentOptions(stored, options),
+    className: choiceClasses(data),
+  });
 
 /** `renderStoredTemplate` once per record, each on a page of its own (a class's cards). */
 const renderStoredTemplatePages = (
@@ -380,7 +380,10 @@ const renderStoredPages = (
       compiled.get(page.content) ??
       compileTemplate(page.content.source, pageOptions);
     compiled.set(page.content, template);
-    return template.render(withValues(page, page.data), pageOptions);
+    return {
+      ...template.render(withValues(page, page.data), pageOptions),
+      className: choiceClasses(page.data),
+    };
   });
   return layPages(results, {
     ...documentOptions(first, options),

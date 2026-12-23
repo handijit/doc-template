@@ -91,12 +91,26 @@ const print = /* @__PURE__ */ defineTable({
     "A final document as it was first printed (basılmış belge): its data with the company's letterhead and the template revision of every layout; every later printout comes from it.",
 });
 
+const choice = /* @__PURE__ */ defineTable({
+  name: "doctemplate_choice",
+  prefix: PREFIX,
+  class: "main",
+  columns: {
+    // One row, `company`: two files that saved their choices offline meet as a recorded conflict.
+    choice_key: { type: "text", businessKey: true },
+    choices: { type: "json" },
+  },
+  description:
+    "What the company switches on its documents (belge seçenekleri): logo, phone, signature boxes, VAT column, photos and its note; a kept document has its own copy.",
+});
+
 /** The module's tables, as `@handijitcom/data`'s registry reads them. */
 const DOC_TEMPLATE_TABLES = Object.freeze({
   template,
   revision,
   logo,
   print,
+  choice,
   schema: schemaTable(PREFIX),
 });
 

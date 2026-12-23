@@ -3,16 +3,27 @@ import { fillText, mergeTexts } from "@handijitcom/app-kit";
 import type { DataTable, JsonValue } from "@handijitcom/data";
 import type { DataContext } from "@handijitcom/data/sqlite";
 import {
+  applyChoices,
   DOC_TEMPLATE_TEXTS,
+  DOCUMENT_CHOICES,
+  DOCUMENT_NOTE_LENGTH,
+  isOffered,
+  rulesInUse,
+  shownChoices,
   DocTemplateStoreError,
 } from "@handijitcom/doc-template";
 import type {
   DocTemplateRefusal,
   DocTemplateTexts,
+  DocumentChoice,
+  DocumentChoiceRules,
+  DocumentChoices,
   TemplateDefinition,
 } from "@handijitcom/doc-template";
 import type { DocumentCompany } from "@handijitcom/document-theme";
 
+import { createChoiceStore } from "./choices";
+import type { Chosen } from "./choices";
 import { createPrints, isRecord } from "./prints";
 import type { DocTemplateStore, RevisionPage } from "./store";
 
@@ -66,6 +77,12 @@ type OutputProvider = {
     params: Data,
     layout: string
   ) => Data;
+  /**
+   * What the company may switch on this document (Ayarlar, ORTAK §15) and what it cannot:
+   * `{ signs: "off", phone: "always" }`; `DEFAULT_DOCUMENT_CHOICE_RULES` for the rest. Offer `signs`,
+   * `vat` and `photos` only where the law does not want them on it.
+   */
+  readonly choices?: DocumentChoiceRules;
   /** The record as an Excel file, for an output that has one; always the record as it is now. */
   readonly excel?: (record: string, params: Data) => OutputFile;
   /**
@@ -140,6 +157,14 @@ type Outputs = {
   readonly render: (item: OutputItem) => PrintedOutput;
   /** Several records of one output on one layout, each on a page of its own. */
   readonly merge: (items: readonly OutputItem[]) => PrintedOutput;
+  /** What the company switches on its documents; a final document keeps what it was issued with. */
+  readonly choices: {
+    readonly get: () => DocumentChoices;
+    /** Saves the fields given; `CHOICES_INVALID` for one that cannot be. */
+    readonly save: (input: unknown) => DocumentChoices;
+    /** The choices at least one registered document offers. */
+    readonly offered: () => readonly DocumentChoice[];
+  };
   /** The record's Excel file. */
   readonly excel: (item: Omit<OutputItem, "layout">) => OutputFile;
 };
@@ -177,6 +202,16 @@ const createOutputs = ({
   const texts = mergeTexts(DOC_TEMPLATE_TEXTS, textOverrides);
   const providers = new Map<string, OutputProvider>();
   const prints = createPrints(data);
+  const choices = createChoiceStore(data);
+  const rulesOfAll = (): readonly DocumentChoiceRules[] =>
+    [...providers.values()].map(({ choices: rules = {}, layouts }) =>
+      rulesInUse(
+        rules,
+        Object.values(layouts).map(({ source }) => source)
+      )
+    );
+  const shown = (): DocumentChoices =>
+    shownChoices(choices.get(), rulesOfAll());
 
   const refuse = (
     reason: DocTemplateRefusal,
@@ -219,7 +254,11 @@ const createOutputs = ({
     const { output, record, layout, params } = asked;
     const template = provider.layouts[layout] as TemplateDefinition;
     const current = (): Data =>
-      decorate(asked, provider.data(record, companyNow(), params, layout));
+      applyChoices(
+        decorate(asked, provider.data(record, companyNow(), params, layout)),
+        choices.get(),
+        provider.choices
+      );
     const over = (base: Data): Data =>
       provider.live === undefined
         ? base
@@ -353,6 +392,43 @@ const createOutputs = ({
       if (items.length === 0)
         throw new TypeError("createOutputs: merge needs at least one item");
       return print(items, store.renderRevisionPages);
+    },
+    choices: {
+      get: shown,
+      save: (input) => {
+        const isValid =
+          isRecord(input) &&
+          Object.entries(input).every(([field, value]) =>
+            field === "note"
+              ? typeof value === "string" &&
+                value.trim().length <= DOCUMENT_NOTE_LENGTH
+              : DOCUMENT_CHOICES.includes(field as DocumentChoice) &&
+                typeof value === "boolean"
+          );
+        if (!isValid)
+          return refuse("CHOICES_INVALID", "note", {
+            length: String(DOCUMENT_NOTE_LENGTH),
+          });
+        const before = shown();
+        // What the company did not touch stays each document's own to say.
+        const changed = Object.entries(input).filter(
+          ([field, value]) => value !== before[field as DocumentChoice]
+        );
+        const chosen: Chosen = {
+          ...choices.get(),
+          ...Object.fromEntries(changed),
+        };
+        choices.save(
+          chosen.note === undefined
+            ? chosen
+            : { ...chosen, note: chosen.note.trim() }
+        );
+        return shown();
+      },
+      offered: () =>
+        DOCUMENT_CHOICES.filter((choice) =>
+          rulesOfAll().some((rules) => isOffered(rules, choice))
+        ),
     },
     excel: ({ output, record, params = {} }) => {
       const { excel } = providerOf(output);

@@ -32,6 +32,8 @@ type DocumentOptions = {
   runningHead?: string;
   /** The document's language (default `tr`): hyphenation and the screen reader's voice. */
   lang?: string;
+  /** More classes on the page's root (what the company leaves out). */
+  className?: string;
   /** More CSS after the theme's, for a template's own classes. */
   css?: string;
 };
@@ -83,6 +85,7 @@ const createDocument = (
     runningHead,
     lang = "tr",
     css = "",
+    className = "",
   } = options;
   if (typeof title !== "string")
     throw new TypeError("createDocument: title must be a string");
@@ -114,7 +117,7 @@ const createDocument = (
     `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">`,
     `<title>${escapeHtml(title)}</title>`,
     `<style>${inStyle(stylesheet)}${page}${inStyle(css)}</style></head>`,
-    `<body class="${spec.className}">${body}</body></html>`,
+    `<body class="${escapeHtml(`${spec.className} ${className}`.trim())}">${body}</body></html>`,
   ].join("");
   return {
     html,

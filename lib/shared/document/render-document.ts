@@ -41,12 +41,15 @@ const renderDocument = (
 
 /** Rendered pages as one document, each on a page of its own; the fields any lacked, each once. */
 const layPages = (
-  pages: readonly RenderResult[],
+  pages: readonly (RenderResult & { readonly className?: string })[],
   options: DocumentOptions
 ): RenderedDocument => ({
   ...createDocument(
     pages
-      .map(({ output }) => `<section class="hd-sheet">${output}</section>`)
+      .map(
+        ({ output, className = "" }) =>
+          `<section class="${`hd-sheet ${className}`.trim()}">${output}</section>`
+      )
       .join(""),
     options
   ),

@@ -88,10 +88,25 @@ CREATE UNIQUE INDEX doctemplate_print_key_idx ON doctemplate_print (print_key)
 CREATE INDEX doctemplate_print_record_idx ON doctemplate_print (record_id);
 `;
 
+/**
+ * Version 3: `doctemplate_choice`, what the company switches on its documents (ORTAK §15), one row
+ * (`choice_key` `company`) with the choices as JSON.
+ */
+const DOC_TEMPLATE_SCHEMA_V3_SQL = `
+CREATE TABLE doctemplate_choice (
+  ${COMMON_COLUMNS_SQL},
+  choice_key TEXT NOT NULL,
+  choices TEXT NOT NULL
+);
+CREATE UNIQUE INDEX doctemplate_choice_key_idx ON doctemplate_choice (choice_key)
+  WHERE deleted_at IS NULL;
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const DOC_TEMPLATE_SCHEMA_STEPS: readonly string[] = [
   DOC_TEMPLATE_SCHEMA_V1_SQL,
   DOC_TEMPLATE_SCHEMA_V2_SQL,
+  DOC_TEMPLATE_SCHEMA_V3_SQL,
 ];
 
 /** The version this package's store expects. */

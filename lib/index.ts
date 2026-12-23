@@ -9,6 +9,21 @@ import {
 } from "./shared/document/company-partials";
 import { callListTemplate } from "./shared/document/call-list";
 import type { CallListOptions } from "./shared/document/call-list";
+import {
+  applyChoices,
+  DEFAULT_DOCUMENT_CHOICE_RULES,
+  DOCUMENT_CHOICES,
+  DOCUMENT_NOTE_LENGTH,
+  isOffered,
+  rulesInUse,
+  shownChoices,
+} from "./shared/document/choices";
+import type {
+  DocumentChoice,
+  DocumentChoiceRule,
+  DocumentChoiceRules,
+  DocumentChoices,
+} from "./shared/document/choices";
 import { createDocument } from "./shared/document/create-document";
 import type {
   DocumentOptions,
@@ -114,6 +129,13 @@ import type {
 } from "./types/store";
 
 export {
+  applyChoices,
+  DEFAULT_DOCUMENT_CHOICE_RULES,
+  DOCUMENT_CHOICES,
+  DOCUMENT_NOTE_LENGTH,
+  isOffered,
+  rulesInUse,
+  shownChoices,
   BUILTIN_FILTER_NAMES,
   callListTemplate,
   checkPublicationNote,
@@ -147,6 +169,10 @@ export {
   VERIFICATION_CODE_LENGTH,
 };
 export type {
+  DocumentChoice,
+  DocumentChoiceRule,
+  DocumentChoiceRules,
+  DocumentChoices,
   CallListOptions,
   ChartData,
   ChartKind,
