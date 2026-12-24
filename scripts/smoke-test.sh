@@ -91,7 +91,7 @@ if (renderTemplate("{{a | upper}}", { a: "iğdır" }, { mode: "text" }).output !
 const db = new DatabaseSync(":memory:");
 migrateDataTables(db);
 migrateDocTemplateSchema(db);
-if (docTemplateSchemaVersion(db) !== 3) throw new Error("CJS: the sqlite entry is broken");
+if (docTemplateSchemaVersion(db) !== 4) throw new Error("CJS: the sqlite entry is broken");
 if (DOC_TEMPLATE_EDITOR_TEXTS.publish !== "Yayımla") throw new Error("CJS: the react entry is broken");
 console.log("@handijitcom/doc-template and its /sqlite, /react entries: CJS OK");
 JS
