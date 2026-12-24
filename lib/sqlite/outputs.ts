@@ -141,6 +141,11 @@ type OutputsOptions = {
   readonly company: () => DocumentCompany;
   /** The document stylesheet (`readDocumentCss()` of `@handijitcom/print/node`). */
   readonly stylesheet: string;
+  /**
+   * How the program drew the documents it kept before looks were kept (1.8), when its releases tell:
+   * all of them had one theme. Without it they take the look of the version that opens the file.
+   */
+  readonly firstLook?: (today: DocumentLook) => DocumentLook;
   /** The program's words over `DOC_TEMPLATE_TEXTS` (the refusals). */
   readonly texts?: TextOverrides<DocTemplateTexts>;
   /** Adds to every document's data what all templates read (the program's terms); kept with a final document. */
@@ -213,6 +218,7 @@ const createOutputs = ({
   store,
   company,
   stylesheet,
+  firstLook = (today) => today,
   texts: textOverrides,
   decorate = (_item, given) => given,
   whole = () => null,
@@ -405,7 +411,7 @@ const createOutputs = ({
           Object.values(provider.layouts)
         )
       );
-      prints.keepFirstLook(lookToday);
+      prints.keepFirstLook(() => firstLook(lookToday()));
       return added;
     },
     render: (item, how = {}) => {

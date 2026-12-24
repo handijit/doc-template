@@ -67,12 +67,26 @@ const logo = /* @__PURE__ */ defineTable({
     "A company logo a kept document was printed with (a data: URL), once per image, keyed by its SHA-256.",
 });
 
+const font = /* @__PURE__ */ defineTable({
+  name: "doctemplate_font",
+  prefix: PREFIX,
+  class: "content",
+  columns: {
+    hash: { type: "hash" },
+    source: { type: "text" },
+    created_at: { type: "instant" },
+  },
+  description:
+    "A font file the looks of kept documents name (a data: URL), once per file, keyed by its SHA-256.",
+});
+
 const look = /* @__PURE__ */ defineTable({
   name: "doctemplate_look",
   prefix: PREFIX,
   class: "content",
   columns: {
     hash: { type: "hash" },
+    // Its fonts are named by their digest (`url("font:<hash>")`), the files are `doctemplate_font`'s.
     stylesheet: { type: "text" },
     // The rule of each layout's page, by layout.
     page_rules: { type: "json" },
@@ -130,6 +144,7 @@ const DOC_TEMPLATE_TABLES = Object.freeze({
   template,
   revision,
   logo,
+  font,
   look,
   print,
   choice,

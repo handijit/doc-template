@@ -415,6 +415,41 @@ describe("the look of a kept document", () => {
     expect(third.render(invoice())).toEqual(then);
   });
 
+  test("before looks were is the one the program's releases say, where they say it", () => {
+    const first = program();
+    first.outputs.render(invoice());
+    first.db.exec(
+      "UPDATE doctemplate_print SET look_hash = NULL; DELETE FROM doctemplate_look"
+    );
+    const { data, store, provider } = first;
+    const outputs = createOutputs({
+      data,
+      store,
+      company: () => ({ name: "Örnek Oto Servis" }),
+      stylesheet: LATER,
+      firstLook: (today) => ({ ...today, stylesheet: ".hd-doc{color:gray}" }),
+    });
+    outputs.register(provider);
+    outputs.install();
+    expect(outputs.render(invoice()).html).toContain("color:gray");
+    // One printed today has today's.
+    expect(outputs.render(invoice("f-2")).html).toContain("color:red");
+  });
+
+  test("names its fonts: each file is in the data file once, whole on the paper", () => {
+    const face = (weight: number, file: string): string =>
+      `@font-face{font-weight:${String(weight)};src:url("data:font/woff2;base64,${file}")}`;
+    const fonts = face(400, "AAAA") + face(700, "BBBB");
+    const first = program({ stylesheet: fonts });
+    const printed = first.outputs.render(invoice());
+    expect(printed.html).toContain(fonts);
+    const later = updated(first, `${fonts}.hd-doc{color:red}`);
+    later.render(invoice("f-2"));
+    expect(first.count("doctemplate_look")).toBe(2);
+    expect(first.count("doctemplate_font")).toBe(2);
+    expect(later.render(invoice())).toEqual(printed);
+  });
+
   test("of each is its own when several are printed together", () => {
     const first = program();
     const alone = first.outputs.merge([invoice("f-1"), invoice("f-2")]);

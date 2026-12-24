@@ -48,16 +48,20 @@ type Prints = {
 const isRecord = (value: unknown): value is Data =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** A font a stylesheet carries, and one it names by its digest. */
+const FONT_DATA = /url\("(data:font\/[^"]+)"\)/g;
+const FONT_NAME = /url\("font:([0-9a-f]{64})"\)/g;
+
 const keyOf = ({ output, record, document }: PrintName): string =>
   `${output}:${record}:${document}`;
 
-/** Final documents as they were first printed (`doctemplate_print`, `doctemplate_logo`, `doctemplate_look`). */
+/** Final documents as they were first printed (`doctemplate_print`, `doctemplate_logo`, `doctemplate_look`, `doctemplate_font`). */
 const createPrints = (data: DataContext): Prints => {
   const prints = createStore<Row>(data, DOC_TEMPLATE_TABLES.print);
 
   /** A content's digest, its row written the first time it is seen. */
   const keepContent = (
-    table: typeof DOC_TEMPLATE_TABLES.logo | typeof DOC_TEMPLATE_TABLES.look,
+    table: (typeof DOC_TEMPLATE_TABLES)["font" | "logo" | "look"],
     hash: string,
     content: Readonly<Record<string, string>>
   ): string => {
@@ -96,12 +100,26 @@ const createPrints = (data: DataContext): Prints => {
 
   const keepLook = ({ stylesheet, pageRules }: DocumentLook): string => {
     const rules = JSON.stringify(pageRules);
+    // The fonts are the stylesheet's weight and outlive its versions: each file is there once.
+    const named = stylesheet.replace(
+      FONT_DATA,
+      (_, source: string) =>
+        `url("font:${keepContent(DOC_TEMPLATE_TABLES.font, sha256Hex(source), { source })}")`
+    );
     return keepContent(
       DOC_TEMPLATE_TABLES.look,
-      sha256Hex(`${rules}\n${stylesheet}`),
-      { stylesheet, page_rules: rules }
+      sha256Hex(`${rules}\n${named}`),
+      { stylesheet: named, page_rules: rules }
     );
   };
+
+  const withFonts = (stylesheet: string): string =>
+    stylesheet.replace(FONT_NAME, (_, hash: string) => {
+      const { source } = data.db
+        .prepare("SELECT source FROM doctemplate_font WHERE hash = ?")
+        .get(hash) as { source: string };
+      return `url("${source}")`;
+    });
 
   const keepFirstLook = (look: () => DocumentLook): void => {
     const { waiting } = data.db
@@ -153,7 +171,7 @@ const createPrints = (data: DataContext): Prints => {
         row.stylesheet === null
           ? undefined
           : {
-              stylesheet: row.stylesheet,
+              stylesheet: withFonts(row.stylesheet),
               pageRules: JSON.parse(row.page_rules as string) as Record<
                 string,
                 string

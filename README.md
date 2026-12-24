@@ -224,7 +224,7 @@ offsets?, dpi?, sheet?, required? })` fills it as one page in the theme's look;
 `@handijitcom/doc-template/sqlite` runs in the data process over the program's
 `@handijitcom/data` context. Its tables are `doctemplate_template` (main),
 `doctemplate_revision` (ledger), `doctemplate_print` (ledger), `doctemplate_logo` and
-`doctemplate_look` (content: a kept document's logo and stylesheet, each once),
+`doctemplate_look` with `doctemplate_font` (content: a kept document's logo, stylesheet and fonts, each once),
 made by `migrateDocTemplateSchema(db)` after `migrateDataTables` (version in
 `doctemplate_schema`).
 

@@ -104,10 +104,16 @@ CREATE UNIQUE INDEX doctemplate_choice_key_idx ON doctemplate_choice (choice_key
 
 /**
  * Version 4: a kept document keeps its look (ORTAK §15). `doctemplate_look` holds each stylesheet with
- * its page rules once; a document kept before has none (`look_hash` null) and prints with the file's
- * first look, the one the program had when it was brought to this version.
+ * its page rules once and `doctemplate_font` each font file those name; a document kept before has none (`look_hash` null) and prints with the file's
+ * first look (`createOutputs`' `firstLook`, else the one the program had when it came to this version).
  */
 const DOC_TEMPLATE_SCHEMA_V4_SQL = `
+CREATE TABLE doctemplate_font (
+  hash TEXT PRIMARY KEY CHECK (length(hash) = 64),
+  source TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE doctemplate_look (
   hash TEXT PRIMARY KEY CHECK (length(hash) = 64),
   stylesheet TEXT NOT NULL,

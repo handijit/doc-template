@@ -10,17 +10,18 @@ All notable changes to this package are documented here. The format follows
 
 - **A kept document keeps its look** (ORTAK §15). With its data, a final document now keeps the stylesheet and
   the page rules it was first printed with; a later version of the theme no longer changes it. Each look is in
-  the data file once (`doctemplate_look`, schema 4, a content table: it goes with the backup and a restore).
+  the data file once (`doctemplate_look`, its font files once in `doctemplate_font`; schema 4).
 - Documents of different looks printed together (`outputs.merge`): each page is drawn with its own.
 - `lookOf`, `DocumentLook`; `createDocument`'s `pageRule`, `RenderStoredOptions`' `pageRules`, a `StoredPage`'s
-  `look`.
+  `look`, `createOutputs`' `firstLook`.
+- A guard: documents kept by 1.6.2 and 1.7.0 must print the same body, byte for byte, with every later version.
 
 ### Upgrading
 
 - Nothing to write: the module's step 4 adds the table, `createOutputs` does the rest.
 - A document kept before has no look of its own, and the file does not say which theme printed it. The first
-  `outputs.install()` after the upgrade keeps the look of that version for all of them; from then on they do not
-  change either.
+  `outputs.install()` after the upgrade keeps one look for all of them, and from then on they do not change either:
+  that version's, or `firstLook`'s where the program's releases say which theme it was.
 
 ## [1.7.0] - 2026-12-24
 
