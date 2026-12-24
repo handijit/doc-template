@@ -4,6 +4,24 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-24
+
+### Added
+
+- **A kept document keeps its look** (ORTAK §15). With its data, a final document now keeps the stylesheet and
+  the page rules it was first printed with; a later version of the theme no longer changes it. Each look is in
+  the data file once (`doctemplate_look`, schema 4, a content table: it goes with the backup and a restore).
+- Documents of different looks printed together (`outputs.merge`): each page is drawn with its own.
+- `lookOf`, `DocumentLook`; `createDocument`'s `pageRule`, `RenderStoredOptions`' `pageRules`, a `StoredPage`'s
+  `look`.
+
+### Upgrading
+
+- Nothing to write: the module's step 4 adds the table, `createOutputs` does the rest.
+- A document kept before has no look of its own, and the file does not say which theme printed it. The first
+  `outputs.install()` after the upgrade keeps the look of that version for all of them; from then on they do not
+  change either.
+
 ## [1.7.0] - 2026-12-24
 
 ### Added

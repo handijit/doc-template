@@ -8,6 +8,7 @@ import {
   DOCUMENT_CHOICES,
   DOCUMENT_NOTE_LENGTH,
   isOffered,
+  lookOf,
   rulesInUse,
   shownChoices,
   DocTemplateStoreError,
@@ -18,6 +19,7 @@ import type {
   DocumentChoice,
   DocumentChoiceRules,
   DocumentChoices,
+  DocumentLook,
   TemplateDefinition,
 } from "@handijitcom/doc-template";
 import type { DocumentCompany } from "@handijitcom/document-theme";
@@ -203,7 +205,7 @@ const layOver = (base: Data, live: Data): Data => ({
  * The printed outputs of a program over its template store: the providers the modules register,
  * their templates, one record or several as a printable document, and Excel files. A final
  * document is kept as it was first printed (its data, the letterhead with the logo, the template
- * revision of every layout) and printed from that ever after. Plain functions that throw
+ * revision of every layout, its look) and printed from that ever after. Plain functions that throw
  * `DocTemplateStoreError`: the engine wraps them in its own operations.
  */
 const createOutputs = ({
@@ -261,6 +263,17 @@ const createOutputs = ({
         );
   };
 
+  /** Today's look over every layout of the program's documents. */
+  const lookToday = (): DocumentLook =>
+    lookOf(
+      stylesheet,
+      [...providers.values()].flatMap(({ layouts }) =>
+        Object.values(layouts).map(
+          ({ key }) => store.published(key).content.layout
+        )
+      )
+    );
+
   /** An item's data and the revision it is printed with: the kept ones of a final document. */
   const pageOf = (
     provider: OutputProvider,
@@ -299,6 +312,7 @@ const createOutputs = ({
             store.published(key).id,
           ])
         ),
+        look: lookToday(),
       });
     return {
       data: over(kept.data),
@@ -308,6 +322,7 @@ const createOutputs = ({
         kept.revisions[layout] ??
         (store.revisions(store.get(template.key).id).at(-1) as { id: string })
           .id,
+      look: kept.look,
     };
   };
 
@@ -384,12 +399,15 @@ const createOutputs = ({
         throw new TypeError(`createOutputs: ${provider.code} has no layout`);
       providers.set(provider.code, provider);
     },
-    install: () =>
-      store.install(
+    install: () => {
+      const added = store.install(
         [...providers.values()].flatMap((provider) =>
           Object.values(provider.layouts)
         )
-      ),
+      );
+      prints.keepFirstLook(lookToday);
+      return added;
+    },
     render: (item, how = {}) => {
       providerOf(item.output);
       const drawn = whole(item);
@@ -404,8 +422,11 @@ const createOutputs = ({
           revisionId: null,
         };
       return print([item], how, ([page], options) => {
-        const { revisionId, data: values } = page as RevisionPage;
-        return store.renderRevision(revisionId, values, options);
+        const { revisionId, data: values, look } = page as RevisionPage;
+        return store.renderRevision(revisionId, values, {
+          ...options,
+          ...look,
+        });
       });
     },
     merge: (items, how = {}) => {

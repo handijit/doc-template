@@ -356,6 +356,86 @@ describe("a final document", () => {
   });
 });
 
+describe("the look of a kept document", () => {
+  const LATER = ":root{--x:1}.hd-doc{color:red}";
+  /** The program's next version over the same file: another theme. */
+  const updated = (
+    { data, store, provider }: ReturnType<typeof program>,
+    stylesheet = LATER
+  ) => {
+    const outputs = createOutputs({
+      data,
+      store,
+      company: () => ({ name: "Örnek Oto Servis" }),
+      stylesheet,
+    });
+    outputs.register(provider);
+    outputs.install();
+    return outputs;
+  };
+
+  test("stays byte for byte after the theme changed, on every layout", () => {
+    const first = program();
+    const sheet = first.outputs.render(invoice());
+    const roll = first.outputs.render(invoice("f-1", "receipt-80"));
+    const later = updated(first);
+    expect(later.render(invoice())).toEqual(sheet);
+    expect(later.render(invoice(), { keep: false })).toEqual(sheet);
+    expect(later.render(invoice("f-1", "receipt-80"))).toEqual(roll);
+    // The page's own rule comes from the file too, not from today's theme.
+    first.db.exec(
+      "UPDATE doctemplate_look SET page_rules = replace(page_rules, '297mm', '296mm')"
+    );
+    expect(later.render(invoice()).html).toContain("210mm 296mm");
+    // A new one has today's.
+    expect(later.render(invoice("f-2")).html).toContain("color:red");
+    expect(first.count("doctemplate_look")).toBe(2);
+  });
+
+  test("is kept once, however many documents have it", () => {
+    const { outputs, count } = program();
+    for (const record of ["f-1", "f-2", "f-3"]) outputs.render(invoice(record));
+    expect(count("doctemplate_look")).toBe(1);
+  });
+
+  test("of a document kept before looks were is the first the file has", () => {
+    const first = program();
+    first.outputs.render(invoice());
+    first.db.exec(
+      "UPDATE doctemplate_print SET look_hash = NULL; DELETE FROM doctemplate_look"
+    );
+    // No look yet: today's, until the program starts again.
+    expect(first.outputs.render(invoice()).html).toContain(CSS);
+    const second = updated(first);
+    expect(first.count("doctemplate_look")).toBe(1);
+    const then = second.render(invoice());
+    expect(then.html).toContain("color:red");
+    const third = updated(first, ".hd-doc{color:blue}");
+    third.render(invoice("f-2"));
+    expect(third.render(invoice())).toEqual(then);
+  });
+
+  test("of each is its own when several are printed together", () => {
+    const first = program();
+    const alone = first.outputs.merge([invoice("f-1"), invoice("f-2")]);
+    const later = updated(first);
+    expect(later.merge([invoice("f-1"), invoice("f-2")])).toEqual(alone);
+    const { html } = later.merge([
+      invoice("f-1"),
+      invoice("f-3"),
+      invoice("f-2"),
+    ]);
+    const [, inside] =
+      /<template shadowrootmode="open">(.*?)<\/template>/s.exec(
+        html
+      ) as unknown as [string, string];
+    expect(html.match(/shadowrootmode/g)).toHaveLength(1);
+    expect(inside).toContain("<style>:host{--x:1}.hd-doc{color:red}");
+    expect(inside).toContain('<div class="hd-doc hd-doc--a4');
+    expect(html.replace(inside, "")).not.toContain("color:red");
+  });
+});
+
 describe("merge", () => {
   test("prints each record on its page, the company read once", () => {
     const { outputs, company, store } = program(

@@ -102,11 +102,27 @@ CREATE UNIQUE INDEX doctemplate_choice_key_idx ON doctemplate_choice (choice_key
   WHERE deleted_at IS NULL;
 `;
 
+/**
+ * Version 4: a kept document keeps its look (ORTAK §15). `doctemplate_look` holds each stylesheet with
+ * its page rules once; a document kept before has none (`look_hash` null) and prints with the file's
+ * first look, the one the program had when it was brought to this version.
+ */
+const DOC_TEMPLATE_SCHEMA_V4_SQL = `
+CREATE TABLE doctemplate_look (
+  hash TEXT PRIMARY KEY CHECK (length(hash) = 64),
+  stylesheet TEXT NOT NULL,
+  page_rules TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+ALTER TABLE doctemplate_print ADD COLUMN look_hash TEXT REFERENCES doctemplate_look (hash);
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const DOC_TEMPLATE_SCHEMA_STEPS: readonly string[] = [
   DOC_TEMPLATE_SCHEMA_V1_SQL,
   DOC_TEMPLATE_SCHEMA_V2_SQL,
   DOC_TEMPLATE_SCHEMA_V3_SQL,
+  DOC_TEMPLATE_SCHEMA_V4_SQL,
 ];
 
 /** The version this package's store expects. */

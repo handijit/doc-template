@@ -84,6 +84,7 @@ import {
   checkPublicationNote,
   checkTemplateDefinition,
   checkTemplateDraft,
+  lookOf,
   renderStoredPages,
   renderStoredTemplate,
   renderStoredTemplatePages,
@@ -91,6 +92,7 @@ import {
 } from "./shared/store/content";
 import type {
   CheckedDefinition,
+  DocumentLook,
   RenderStoredOptions,
   StoredPage,
 } from "./shared/store/content";
@@ -155,6 +157,7 @@ export {
   normalizeVerificationCode,
   promissoryNoteFormTemplate,
   renderDocument,
+  lookOf,
   renderDocumentPages,
   renderStoredForm,
   renderStoredPages,
@@ -197,6 +200,7 @@ export type {
   RenderedDocument,
   RenderedForm,
   RenderFormOptions,
+  DocumentLook,
   RenderOptions,
   RenderResult,
   RenderStoredOptions,

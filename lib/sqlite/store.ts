@@ -23,6 +23,7 @@ import type {
   CompileOptions,
   DocTemplateRefusal,
   DocTemplateTexts,
+  DocumentLook,
   RenderedDocument,
   RenderedForm,
   RenderFormOptions,
@@ -54,6 +55,8 @@ type Publication = { template: StoredTemplate; revision: TemplateRevision };
 type RevisionPage = {
   readonly revisionId: string;
   readonly data: Readonly<Record<string, unknown>>;
+  /** The look the document was kept with; the options' stylesheet and today's paper without one. */
+  readonly look?: DocumentLook | undefined;
 };
 
 /** The template store over the program's database (the data process). */
@@ -605,6 +608,7 @@ const createDocTemplateStore = (
             pages.map((page) => ({
               content: contents.get(page.revisionId) as TemplateContent,
               data: page.data,
+              look: page.look,
             })),
             { ...compileOptions, ...renderOptions }
           )

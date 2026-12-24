@@ -30,6 +30,11 @@ type DocumentOptions = {
   pageNumbers?: boolean;
   /** The continuation pages' head (the first carries the letterhead); sheets only. */
   runningHead?: string;
+  /**
+   * The paper's own rule (`pageRuleOf`) instead of today's theme's: a document kept with the look it
+   * was first printed with.
+   */
+  pageRule?: string;
   /** The document's language (default `tr`): hyphenation and the screen reader's voice. */
   lang?: string;
   /** More classes on the page's root (what the company leaves out). */
@@ -52,6 +57,24 @@ const LANG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
 
 // A stylesheet cannot be closed from inside: `</style` is the one sequence that would.
 const inStyle = (css: string): string => css.replace(/<\//g, "<\\/");
+
+/** The theme's rule of a document's paper: its size, margins, page numbers and running head. */
+const pageRuleOf = ({
+  paper = "A4",
+  lengthMm,
+  margin,
+  pageNumbers,
+  runningHead,
+}: Pick<
+  DocumentOptions,
+  "paper" | "lengthMm" | "margin" | "pageNumbers" | "runningHead"
+>): string =>
+  pageStyle(paper, {
+    ...(lengthMm === undefined ? {} : { lengthMm }),
+    ...(margin === undefined ? {} : { margins: margin }),
+    ...(pageNumbers === undefined ? {} : { pageNumbers }),
+    ...(runningHead === undefined ? {} : { runningHead }),
+  });
 
 /**
  * A whole printable HTML document around a body of HTML (a template's output) in the corporate
@@ -80,9 +103,7 @@ const createDocument = (
     stylesheet,
     paper = "A4",
     lengthMm,
-    margin,
-    pageNumbers,
-    runningHead,
+    pageRule,
     lang = "tr",
     css = "",
     className = "",
@@ -106,12 +127,7 @@ const createDocument = (
   const spec = PAPERS[paper];
   // The theme checks the length, the margins, the page numbers and the running head against the
   // paper.
-  const page = pageStyle(paper, {
-    ...(lengthMm === undefined ? {} : { lengthMm }),
-    ...(margin === undefined ? {} : { margins: margin }),
-    ...(pageNumbers === undefined ? {} : { pageNumbers }),
-    ...(runningHead === undefined ? {} : { runningHead }),
-  });
+  const page = pageRule === undefined ? pageRuleOf(options) : inStyle(pageRule);
   const html = [
     `<!doctype html><html lang="${escapeHtml(lang)}"><head><meta charset="utf-8">`,
     `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">`,
@@ -127,4 +143,4 @@ const createDocument = (
 };
 
 export type { DocumentOptions, PrintableDocument };
-export { createDocument };
+export { createDocument, inStyle, pageRuleOf };

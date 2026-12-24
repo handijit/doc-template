@@ -39,6 +39,7 @@ describe("the public API", () => {
         "formatVerificationCode",
         "isVerificationCode",
         "normalizeVerificationCode",
+        "lookOf",
         "promissoryNoteFormTemplate",
         "renderDocument",
         "renderDocumentPages",

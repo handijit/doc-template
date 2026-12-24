@@ -67,6 +67,21 @@ const logo = /* @__PURE__ */ defineTable({
     "A company logo a kept document was printed with (a data: URL), once per image, keyed by its SHA-256.",
 });
 
+const look = /* @__PURE__ */ defineTable({
+  name: "doctemplate_look",
+  prefix: PREFIX,
+  class: "content",
+  columns: {
+    hash: { type: "hash" },
+    stylesheet: { type: "text" },
+    // The rule of each layout's page, by layout.
+    page_rules: { type: "json" },
+    created_at: { type: "instant" },
+  },
+  description:
+    "How kept documents look: the stylesheet and the page rules of the program version that first printed them, once per look, keyed by their SHA-256.",
+});
+
 const print = /* @__PURE__ */ defineTable({
   name: "doctemplate_print",
   prefix: PREFIX,
@@ -86,9 +101,15 @@ const print = /* @__PURE__ */ defineTable({
       nullable: true,
       references: "doctemplate_logo",
     },
+    // Without one it was kept before looks were: the file's first look is its own.
+    look_hash: {
+      type: "hash",
+      nullable: true,
+      references: "doctemplate_look",
+    },
   },
   description:
-    "A final document as it was first printed (basılmış belge): its data with the company's letterhead and the template revision of every layout; every later printout comes from it.",
+    "A final document as it was first printed (basılmış belge): its data with the company's letterhead, the template revision of every layout and its look; every later printout comes from it.",
 });
 
 const choice = /* @__PURE__ */ defineTable({
@@ -109,6 +130,7 @@ const DOC_TEMPLATE_TABLES = Object.freeze({
   template,
   revision,
   logo,
+  look,
   print,
   choice,
   schema: schemaTable(PREFIX),

@@ -6,7 +6,7 @@ import type {
   TemplateLayout,
 } from "../../types/store";
 import { choiceClasses } from "../document/choices";
-import { createDocument } from "../document/create-document";
+import { createDocument, pageRuleOf } from "../document/create-document";
 import type { DocumentOptions } from "../document/create-document";
 import type { RenderedDocument } from "../document/render-document";
 import {
@@ -300,7 +300,39 @@ type RenderStoredOptions = Omit<
   Pick<
     DocumentOptions,
     "title" | "stylesheet" | "lang" | "pageNumbers" | "runningHead"
-  >;
+  > &
+  Partial<Pick<DocumentLook, "pageRules">>;
+
+/** How the documents of one version of the theme look (a kept document prints with its own). */
+type DocumentLook = {
+  readonly stylesheet: string;
+  /** The rule of each layout's page (`pageRuleOf`), by `layoutKey`. */
+  readonly pageRules: Readonly<Record<string, string>>;
+};
+
+const layoutKey = ({ paper, lengthMm, margin }: TemplateLayout): string =>
+  JSON.stringify([paper, lengthMm, margin]);
+
+/** The layout as `createDocument` takes it. */
+const pageOptions = ({ paper, lengthMm, margin }: TemplateLayout) => ({
+  paper: paper as PaperName,
+  ...(lengthMm === null ? {} : { lengthMm }),
+  ...(margin === null ? {} : { margin }),
+});
+
+/** Today's look over the given layouts, to keep with a document. */
+const lookOf = (
+  stylesheet: string,
+  layouts: readonly TemplateLayout[]
+): DocumentLook => ({
+  stylesheet,
+  pageRules: Object.fromEntries(
+    layouts.map((layout) => [
+      layoutKey(layout),
+      pageRuleOf(pageOptions(layout)),
+    ])
+  ),
+});
 
 /** The document options of a stored content with the caller's; a form has none. */
 const documentOptions = (
@@ -311,16 +343,13 @@ const documentOptions = (
     throw new TypeError(
       "renderStoredTemplate: the template is a pre-printed form; print it with renderStoredForm"
     );
+  const { pageRules = {}, ...others } = options;
+  const pageRule = pageRules[layoutKey(content.layout)];
   return {
-    ...options,
+    ...others,
     mode: "html" as const,
-    paper: content.layout.paper as PaperName,
-    ...(content.layout.lengthMm === null
-      ? {}
-      : { lengthMm: content.layout.lengthMm }),
-    ...(content.layout.margin === null
-      ? {}
-      : { margin: content.layout.margin }),
+    ...pageOptions(content.layout),
+    ...(pageRule === undefined ? {} : { pageRule }),
     css: content.css,
     required: [...content.required, ...(options.required ?? [])],
   };
@@ -359,12 +388,15 @@ const renderStoredTemplatePages = (
 type StoredPage = {
   readonly content: TemplateContent;
   readonly data: Readonly<Record<string, unknown>>;
+  /** The look it was kept with; the options' for a page without one. */
+  readonly look?: DocumentLook | undefined;
 };
 
 /**
  * Pages of one template printed with different contents as one document: each page with its own
  * revision's text, values and required fields (documents kept as they were first printed). The
- * paper and the margins are the first page's; each content's CSS is there once.
+ * paper and the margins are the first page's; each content's CSS is there once, and a page kept with
+ * another look than the first's is drawn with its own.
  */
 const renderStoredPages = (
   pages: readonly StoredPage[],
@@ -375,24 +407,30 @@ const renderStoredPages = (
     throw new TypeError("renderStoredPages: expected at least one page");
   const compiled = new Map<TemplateContent, CompiledTemplate>();
   const results = pages.map((page) => {
-    const pageOptions = documentOptions(page, options);
+    const given = documentOptions(page, options);
     const template =
-      compiled.get(page.content) ??
-      compileTemplate(page.content.source, pageOptions);
+      compiled.get(page.content) ?? compileTemplate(page.content.source, given);
     compiled.set(page.content, template);
     return {
-      ...template.render(withValues(page, page.data), pageOptions),
+      ...template.render(withValues(page, page.data), given),
       className: choiceClasses(page.data),
+      stylesheet: (page.look ?? options).stylesheet,
     };
   });
   return layPages(results, {
-    ...documentOptions(first, options),
+    ...documentOptions(first, { ...options, ...first.look }),
     css: [...new Set(pages.map((page) => page.content.css))].join("\n"),
   });
 };
 
-export type { CheckedDefinition, RenderStoredOptions, StoredPage };
+export type {
+  CheckedDefinition,
+  DocumentLook,
+  RenderStoredOptions,
+  StoredPage,
+};
 export {
+  lookOf,
   checkTemplateDefinition,
   checkTemplateDraft,
   checkPublicationNote,
