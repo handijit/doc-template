@@ -35,7 +35,11 @@ describe("createDocument", () => {
         paper,
       });
       const spec = PAPERS[paper];
-      expect([widthMm, heightMm]).toEqual([spec.widthMm, spec.heightMm]);
+      expect([widthMm, heightMm]).toEqual([
+        spec.widthMm,
+        // A receipt is as long as its content, never the theme's nominal 297.
+        spec.kind === "roll" ? "content" : spec.heightMm,
+      ]);
       expect(html).toContain(pageStyle(paper));
       expect(html).toContain(`<body class="${spec.className}">`);
     }

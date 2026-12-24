@@ -185,7 +185,7 @@ or nothing); their output is escaped like every other value.
 | `compileTemplate(source, options?)`                                                                   | A `CompiledTemplate`: `render(data, options?)`, `fields` (what it reads, `lines[].price` for a loop's items), `partials`. |
 | `renderTemplate(source, data, options?)`                                                              | Compile and render once: `{ output, missing }`.                                                                           |
 | `templateFields(source, options?)`                                                                    | The fields a template reads.                                                                                              |
-| `createDocument(body, options)`                                                                       | A whole printable document around HTML: `{ html, widthMm, heightMm }`.                                                    |
+| `createDocument(body, options)`                                                                       | A whole printable document around HTML: `{ html, widthMm, heightMm }`; a roll's `heightMm` is `"content"`.                |
 | `renderDocument(template, data, options)`                                                             | A template rendered into a document, with `missing`.                                                                      |
 | `renderDocumentPages(template, records, options)`                                                     | One record per page (`hd-sheet`): a class's cards, a day's receipts.                                                      |
 | `escapeHtml(value)`                                                                                   | A text or a finite number made safe for an element or a quoted attribute; control characters dropped.                     |
@@ -198,7 +198,7 @@ Document options (`DocumentOptions`):
 | `title`       | `string`                       | —           | The PDF's name and the print queue's.                                                                               |
 | `stylesheet`  | `string`                       | —           | The document stylesheet: `readDocumentCss()` of `@handijitcom/print/node` (ui's tokens and fonts, the theme).       |
 | `paper`       | `PaperName`                    | `A4`        | A paper of `@handijitcom/document-theme`: A4, A5 (upright and landscape), 80 and 58 mm rolls, CR80 cards, labels.   |
-| `lengthMm`    | `number`                       | 297         | A roll's length.                                                                                                    |
+| `lengthMm`    | `number`                       | the content | A roll's length.                                                                                                    |
 | `margin`      | `number \| Partial<MarginsMm>` | the paper's | The margins in millimetres (the theme's `pageStyle` `margins`): for paper that comes printed, such as a letterhead. |
 | `pageNumbers` | `boolean`                      | `false`     | "Sayfa n / m"; sheets only.                                                                                         |
 | `runningHead` | `string`                       | none        | The continuation pages' head; sheets only.                                                                          |

@@ -1,9 +1,5 @@
 import { PAPERS, pageStyle } from "@handijitcom/document-theme";
-import type {
-  MarginsMm,
-  PageSizeMm,
-  PaperName,
-} from "@handijitcom/document-theme";
+import type { MarginsMm, PaperName } from "@handijitcom/document-theme";
 
 import { escapeHtml } from "../escape/escape-html";
 
@@ -44,7 +40,10 @@ type DocumentOptions = {
 };
 
 /** A document ready for `@handijitcom/print/electron`: `printHtmlToPdf(createWindow, document)`. */
-type PrintableDocument = PageSizeMm & {
+type PrintableDocument = {
+  widthMm: number;
+  /** The page's height; a receipt roll's is its content's unless `lengthMm` said one. */
+  heightMm: number | "content";
   /** The whole HTML document. */
   html: string;
 };
@@ -138,7 +137,7 @@ const createDocument = (
   return {
     html,
     widthMm: spec.widthMm,
-    heightMm: lengthMm ?? spec.heightMm,
+    heightMm: lengthMm ?? (spec.kind === "roll" ? "content" : spec.heightMm),
   };
 };
 

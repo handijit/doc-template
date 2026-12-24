@@ -16,6 +16,12 @@ All notable changes to this package are documented here. The format follows
   `look`, `createOutputs`' `firstLook`.
 - A guard: documents kept by 1.6.2 and 1.7.0 must print the same body, byte for byte, with every later version.
 
+### Fixed
+
+- A receipt roll no longer says it is 297 mm long: `createDocument`, `renderDocument` and the store's documents give
+  `heightMm: "content"` (print measures it) unless `lengthMm` said a length, and `outputs.render` and `outputs.merge`
+  give no `heightMm`.
+
 ### Upgrading
 
 - Nothing to write: the module's step 4 adds the table, `createOutputs` does the rest.

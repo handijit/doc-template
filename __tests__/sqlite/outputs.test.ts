@@ -175,10 +175,9 @@ describe("render", () => {
     expect(sheet.html).toContain("<title>Fatura</title>");
     expect(sheet.html).toContain("invoice/f-1/A4/1");
     expect(sheet.html).toContain(PNG);
-    expect(outputs.render(invoice("f-2", "receipt-80"))).toMatchObject({
-      paper: "receipt-80",
-      widthMm: 80,
-    });
+    const slip = outputs.render(invoice("f-2", "receipt-80"));
+    expect(slip).toMatchObject({ paper: "receipt-80", widthMm: 80 });
+    expect(slip).not.toHaveProperty("heightMm");
   });
 
   test("a document drawn whole takes the template's place", () => {

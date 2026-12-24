@@ -126,7 +126,8 @@ type PrintedOutput = {
   /** The layout it was printed on; `label-<w>x<h>` for a whole document. */
   readonly paper: string;
   readonly widthMm: number;
-  readonly heightMm: number;
+  /** Absent on a receipt roll: it prints as long as its content. */
+  readonly heightMm?: number;
   readonly missing: readonly string[];
   /** The template revision; `null` for a whole document and for pages of several revisions. */
   readonly revisionId: string | null;
@@ -365,7 +366,9 @@ const createOutputs = ({
     draw: (
       pages: readonly RevisionPage[],
       options: { title: string; stylesheet: string }
-    ) => Omit<PrintedOutput, "title" | "paper">
+    ) => Omit<PrintedOutput, "title" | "paper" | "heightMm"> & {
+      readonly heightMm: number | "content";
+    }
   ): PrintedOutput =>
     data.transaction(() => {
       const first = items[0] as OutputItem;
@@ -393,7 +396,9 @@ const createOutputs = ({
         ...(title === undefined ? {} : { title }),
         paper: layout,
         widthMm: printed.widthMm,
-        heightMm: printed.heightMm,
+        ...(printed.heightMm === "content"
+          ? {}
+          : { heightMm: printed.heightMm }),
         missing: printed.missing,
         revisionId: printed.revisionId,
       };

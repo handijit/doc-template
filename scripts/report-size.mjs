@@ -7,7 +7,7 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 // pure entry alone is about 29 kB) or a peer copied into the build.
 const BUDGETS = {
   "build/index.mjs": 33_000,
-  "build/sqlite.mjs": 11_800,
+  "build/sqlite.mjs": 11_900,
   "build/react.mjs": 6_000,
   "build/styles.css": 1_500,
 };
