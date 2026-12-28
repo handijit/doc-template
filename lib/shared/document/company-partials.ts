@@ -1,7 +1,13 @@
-import { renderFooter, renderLetterhead } from "@handijitcom/document-theme";
+import {
+  DOC_CLASSES,
+  renderFooter,
+  renderLetterhead,
+} from "@handijitcom/document-theme";
 import type { DocumentCompany } from "@handijitcom/document-theme";
+import { formatIban } from "@handijitcom/tr";
 
 import { CHOICES_FIELD } from "./choices";
+import { escapeHtml } from "../escape/escape-html";
 import type { FieldPath } from "../language/ast";
 import { parsePath } from "../language/expression";
 import { isContainer, NOT_FOUND } from "../language/resolve";
@@ -11,6 +17,23 @@ const LETTERHEAD_PARTIAL = "letterhead";
 
 /** The name of the built-in footer partial: `{{> footer}}`. */
 const FOOTER_PARTIAL = "footer";
+
+/** The name of the built-in payment partial: `{{> payment}}`. */
+const PAYMENT_PARTIAL = "payment";
+
+/** A bank account a customer may pay into, as the company shows it on its documents. */
+type CompanyBankAccount = {
+  readonly bank: string;
+  /** With or without its spaces; printed in groups of four, never broken over two lines. */
+  readonly iban: string;
+  /** Whose account it is; blank: the company's legal name, else its name. */
+  readonly holder?: string | null;
+};
+
+/** The company at a document's head, with the accounts `{{> payment}}` prints. */
+type PaidCompany = DocumentCompany & {
+  readonly bankAccounts?: readonly CompanyBankAccount[] | null;
+};
 
 /** What a built-in partial wrote, or the field it lacked. */
 type CompanyPartialOutput = { output: string; missing: string | null };
@@ -41,6 +64,7 @@ const COMPANY_KEYS = [
 
 const path = (text: string): FieldPath => parsePath(text) as FieldPath;
 const COMPANY = path("company");
+const ACCOUNTS = path("company.bankAccounts");
 const DOCUMENT = path("document");
 const CHOICES = path(CHOICES_FIELD);
 
@@ -89,6 +113,37 @@ const noteOf = (read: (at: FieldPath) => unknown): string => {
     : "";
 };
 
+const NOTHING: CompanyPartialOutput = { output: "", missing: null };
+
+/** A text of an account, trimmed; empty for none. */
+const accountText = (
+  account: object,
+  key: keyof CompanyBankAccount
+): string => {
+  const value = (account as Record<string, unknown>)[key];
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string")
+    throw new TypeError(`company.bankAccounts: ${key} must be a string`);
+  return value.trim();
+};
+
+/** The accounts a customer may pay into, each in a box: whose it is over its IBAN. */
+const renderPayment = (accounts: readonly unknown[], owner: string): string => {
+  const span =
+    accounts.length === 1 ? DOC_CLASSES.fieldSpan4 : DOC_CLASSES.fieldSpan2;
+  const boxes = accounts.map((account) => {
+    if (typeof account !== "object" || account === null)
+      throw new TypeError("company.bankAccounts must hold objects");
+    const iban = accountText(account, "iban");
+    const label = [
+      accountText(account, "bank"),
+      accountText(account, "holder") || owner,
+    ].filter((part) => part !== "");
+    return `<div class="${DOC_CLASSES.field} ${span}"><span class="${DOC_CLASSES.fieldLabel}">${escapeHtml(label.join(" · "))}</span><span class="${DOC_CLASSES.fieldValue}"><span class="${DOC_CLASSES.monoText}" style="white-space:nowrap">${escapeHtml(formatIban(iban) ?? iban)}</span></span></div>`;
+  });
+  return `<div class="${DOC_CLASSES.section}">ÖDEME İÇİN</div><div class="${DOC_CLASSES.boxes}">${boxes.join("")}</div>`;
+};
+
 const MISSING_NAME: CompanyPartialOutput = {
   output: "",
   missing: "company.name",
@@ -97,7 +152,8 @@ const MISSING_NAME: CompanyPartialOutput = {
 /**
  * The partials every template knows, drawn by the theme: `{{> letterhead}}` (logo, name and
  * identity lines; `document.title` and `document.subtitle` on the right) and `{{> footer}}`
- * (name, district / city, phone and e-mail). A partial of the program's own by the same name
+ * (name, district / city, phone and e-mail); and `{{> payment}}`, the company's bank accounts
+ * (`company.bankAccounts`) for a document somebody pays: nothing at all without one. A partial of the program's own by the same name
  * replaces them.
  */
 const COMPANY_PARTIALS: Readonly<Record<string, CompanyPartial>> = {
@@ -140,7 +196,37 @@ const COMPANY_PARTIALS: Readonly<Record<string, CompanyPartial>> = {
           };
     },
   },
+  [PAYMENT_PARTIAL]: {
+    fields: ["company.bankAccounts"],
+    render: (read) => {
+      const accounts = valueAt(read, ACCOUNTS);
+      if (accounts === undefined || accounts === null) return NOTHING;
+      if (!Array.isArray(accounts))
+        throw new TypeError("company.bankAccounts must be a list");
+      if (accounts.length === 0) return NOTHING;
+      const company = companyOf(read);
+      return company === null
+        ? MISSING_NAME
+        : {
+            output: renderPayment(
+              accounts,
+              company.legalName?.trim() || company.name
+            ),
+            missing: null,
+          };
+    },
+  },
 };
 
-export type { CompanyPartial, CompanyPartialOutput };
-export { COMPANY_PARTIALS, FOOTER_PARTIAL, LETTERHEAD_PARTIAL };
+export type {
+  CompanyBankAccount,
+  CompanyPartial,
+  CompanyPartialOutput,
+  PaidCompany,
+};
+export {
+  COMPANY_PARTIALS,
+  FOOTER_PARTIAL,
+  LETTERHEAD_PARTIAL,
+  PAYMENT_PARTIAL,
+};

@@ -24,6 +24,7 @@ describe("the public API", () => {
         "shownChoices",
         "FOOTER_PARTIAL",
         "LETTERHEAD_PARTIAL",
+        "PAYMENT_PARTIAL",
         "TemplateError",
         "VERIFICATION_CODE_ALPHABET",
         "VERIFICATION_CODE_LENGTH",
@@ -111,10 +112,11 @@ describe("the public API", () => {
     expect(Object.isFrozen(pure.BUILTIN_FILTER_NAMES)).toBe(true);
   });
 
-  test("the theme's partials should be named letterhead and footer", () => {
-    expect([pure.LETTERHEAD_PARTIAL, pure.FOOTER_PARTIAL]).toEqual([
-      "letterhead",
-      "footer",
-    ]);
+  test("the built-in partials should be named letterhead, footer and payment", () => {
+    expect([
+      pure.LETTERHEAD_PARTIAL,
+      pure.FOOTER_PARTIAL,
+      pure.PAYMENT_PARTIAL,
+    ]).toEqual(["letterhead", "footer", "payment"]);
   });
 });

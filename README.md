@@ -100,7 +100,8 @@ await printHtmlToPdf(createWindow, document); // { html, widthMm, heightMm }
 | `{{#each lines as line}}…{{else}}…{{/each}}`                     | Once per item, read as `line`; `else` when the list is empty or absent.                                                                     |
 | `{{@index}}` `{{@number}}` `{{@first}}` `{{@last}}` `{{@count}}` | The innermost loop's position from 0 and from 1, first, last, and the number of items.                                                      |
 | `{{> letterhead}}`, `{{> footer}}`                               | The theme's letterhead and footer, drawn from the data's `company` (and `document.title`, `document.subtitle`).                             |
-| `{{> name}}`                                                     | A partial the program gives (`partials`); it reads the same data and loop items. One named `letterhead` or `footer` replaces the theme's.   |
+| `{{> payment}}`                                                  | The company's bank accounts (`company.bankAccounts`: `bank`, `iban`, `holder`) for a document somebody pays; nothing without one.           |
+| `{{> name}}`                                                     | A partial the program gives (`partials`); it reads the same data and loop items. One named as a built-in replaces it.                       |
 | `{{! note }}`, `{{!-- note with }} --}}`                         | A comment.                                                                                                                                  |
 | `\{{`                                                            | Writes `{{`.                                                                                                                                |
 
@@ -287,7 +288,13 @@ outputs.register({
   data: (id, company, params, layout) => invoiceData(id, company),
   // optional: the name over the preview and of the file, from the data that is printed
   title: (id, params, printed) => `Fatura ${printed.document.subtitle}`,
-  excel: (id, params) => ({ fileName: "fatura.xlsx", tables }), // optional
+  // optional: the parts of the file's name, for the PDF and the Excel file alike
+  fileName: (id, params, printed) => ({
+    of: printed.party.name,
+    document: "Fatura",
+    detail: printed.document.subtitle,
+  }),
+  excel: (id, params) => ({ tables }), // optional; a `fileName` of its own goes first
   frozen: (id) => isIssued(id),
   live: (id) => ({ facts: { stamp, eDocumentNumber, eDocumentUuid } }),
 });
@@ -352,7 +359,11 @@ layout; every later printout, on any layout, comes from them. So:
   template with no stamp of its own shows one in the letterhead's `document.subtitle`.
 - Leave `frozen` out for drafts, labels, lists and statements.
 - `decorate`'s result is kept with the document. The stylesheet and the program's formats and
-  partials are the running version's; `title` is too, but reads the kept data (`printed`).
+  partials are the running version's; `title` and `fileName` are too, but read the kept data
+  (`printed`).
+- `fileName` gives a file's name in parts (`of`, `document`, `detail`), in the answer of `render`,
+  `merge` and `excel`; the program writes them as one (app-kit's `outputFileName`). Several records in
+  one file have no `of`: the document and the detail they share, else today's day.
 - Merged documents with different titles are named after the first ("… ve 2 belge daha",
   `texts.outputs.merged`).
 - `merge` prints each page with its own revision, on the first page's paper.

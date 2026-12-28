@@ -4,6 +4,24 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - 2026-12-28
+
+### Added
+
+- **A file is named after whose it is.** A provider's `fileName` gives the parts of the name (`OutputName`: `of`,
+  `document`, `detail`), read from what is printed as `title` is; `outputs.render`, `outputs.merge` and
+  `outputs.excel` answer with them, so the PDF and the Excel file have one name. Several records in one file have the
+  document's name with the detail they share, else today's day. A document drawn whole may give its own.
+- **The company's bank accounts on what somebody pays.** `{{> payment}}` prints `company.bankAccounts` (`bank`, `iban`,
+  `holder`; a blank holder is the company), each IBAN whole in groups of four, on a roll too. Only a template that calls
+  it prints it, and a company without an account leaves no trace. A document kept before stays as it was.
+- `OutputName`, `OutputSheets`, `CompanyBankAccount`, `PaidCompany`, `PAYMENT_PARTIAL`.
+
+### Changed
+
+- A provider's `excel` may leave `fileName` out: the file then has the provider's, else the template's name.
+  `OutputFile`'s `fileName` is a text or an `OutputName`; a provider that gives a text is answered with it as before.
+
 ## [1.8.0] - 2026-12-24
 
 ### Added

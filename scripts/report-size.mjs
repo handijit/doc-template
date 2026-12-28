@@ -6,8 +6,10 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 // above the measured size: enough to catch another entry bundled in by a relative import (the
 // pure entry alone is about 29 kB) or a peer copied into the build.
 const BUDGETS = {
-  "build/index.mjs": 33_000,
-  "build/sqlite.mjs": 11_900,
+  // Measured 33.20 kB with the bank accounts block (1.9), and one percent.
+  "build/index.mjs": 33_550,
+  // Measured 12.23 kB with the names of the outputs (1.9), and one percent.
+  "build/sqlite.mjs": 12_360,
   "build/react.mjs": 6_000,
   "build/styles.css": 1_500,
 };

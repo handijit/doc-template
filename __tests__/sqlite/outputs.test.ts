@@ -545,6 +545,119 @@ describe("merge", () => {
   });
 });
 
+test("a kept document keeps the accounts it was issued with", () => {
+  const PAID = { ...SHEET, source: "{{> letterhead}}{{> payment}}" };
+  const account = { bank: "Ziraat", iban: "TR330006100519786457841326" };
+  const { outputs, state } = program({}, { layouts: { A4: PAID } });
+  const head = state.company;
+  expect(outputs.render(invoice("f-1")).html).not.toContain("ÖDEME İÇİN");
+  state.company = { ...head, bankAccounts: [account] } as DocumentCompany;
+  expect(outputs.render(invoice("f-1")).html).not.toContain("ÖDEME İÇİN");
+  expect(outputs.render(invoice("f-2")).html).toContain("Ziraat");
+  state.company = head;
+  expect(outputs.render(invoice("f-2")).html).toContain("Ziraat");
+});
+
+describe("a file's name", () => {
+  const name = (
+    record: string,
+    params: Readonly<Record<string, unknown>>,
+    printed: Readonly<Record<string, unknown>>
+  ) => ({
+    of: String(printed["party"]),
+    document: "Fatura",
+    detail: (params["days"] as string | undefined) ?? record,
+  });
+
+  test("is told in parts from what is printed, for the PDF and the Excel file alike", () => {
+    const { outputs, state, count } = program(
+      {},
+      { fileName: name, excel: () => ({ tables: [] }) }
+    );
+    const first = { of: "Can Er", document: "Fatura", detail: "f-1" };
+    // A look at the Excel file keeps no printout.
+    const before = count("doctemplate_print");
+    expect(outputs.excel({ output: "invoice", record: "f-1" })).toEqual({
+      fileName: first,
+      tables: [],
+    });
+    expect(count("doctemplate_print")).toBe(before);
+    expect(outputs.render(invoice()).fileName).toEqual(first);
+    // The kept document still says who it was made out to, in either file.
+    state.party = "Can Yılmaz";
+    expect(outputs.render(invoice()).fileName).toEqual(first);
+    expect(
+      outputs.excel({ output: "invoice", record: "f-1" }).fileName
+    ).toEqual(first);
+  });
+
+  test("an Excel file's own name goes first; without any it has the document's", () => {
+    const own = program(
+      {},
+      {
+        fileName: name,
+        excel: () => ({ fileName: { document: "Döküm" }, tables: [] }),
+      }
+    );
+    expect(
+      own.outputs.excel({ output: "invoice", record: "a" }).fileName
+    ).toEqual({ document: "Döküm" });
+    const none = program({}, { excel: () => ({ tables: [] }) });
+    expect(
+      none.outputs.excel({ output: "invoice", record: "a" }).fileName
+    ).toEqual({ document: "Fatura" });
+    expect(none.outputs.render(invoice())).not.toHaveProperty("fileName");
+  });
+
+  test("of several records says no name: the detail they share, else the day", () => {
+    const { outputs } = program({}, { fileName: name });
+    const days = { params: { days: "2026-12" } };
+    expect(outputs.merge([invoice("f-1"), invoice("f-1")]).fileName).toEqual({
+      of: "Can Er",
+      document: "Fatura",
+      detail: "f-1",
+    });
+    expect(outputs.merge([invoice("f-1"), invoice("f-2")]).fileName).toEqual({
+      document: "Fatura",
+      detail: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as string,
+    });
+    const people = program(
+      {},
+      {
+        fileName: (record, params) => ({
+          ...name(record, params, {}),
+          of: record,
+        }),
+      }
+    ).outputs;
+    expect(
+      people.merge([
+        { ...invoice("f-1"), ...days },
+        { ...invoice("f-2"), ...days },
+      ]).fileName
+    ).toEqual({ document: "Fatura", detail: "2026-12" });
+    const plain = program(
+      {},
+      { fileName: (record) => ({ of: record, document: "Etiket" }) }
+    ).outputs;
+    expect(
+      plain.merge([invoice("f-1"), invoice("f-2")]).fileName?.detail
+    ).toMatch(/^\d{4}-/);
+  });
+
+  test("of a document drawn whole is its own", () => {
+    const drawn = { title: "Etiket", html: "", widthMm: 60, heightMm: 40 };
+    const fileName = { of: "Yağ filtresi", document: "Etiket" };
+    const whole = vi
+      .fn()
+      .mockReturnValueOnce({ ...drawn, fileName })
+      .mockReturnValue(drawn);
+    const { outputs } = program({ whole });
+    expect(outputs.render(invoice()).fileName).toEqual(fileName);
+    expect(outputs.render(invoice())).not.toHaveProperty("fileName");
+  });
+});
+
 describe("a kept document's end", () => {
   test("a disposal destroys it with its values in the journal; the chain stays whole", () => {
     const { outputs, state, data, db, count } = program();

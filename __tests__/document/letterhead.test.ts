@@ -125,6 +125,59 @@ describe("the theme's letterhead and footer partials", () => {
     ).toBe(renderFooter({ name: "A" }) + renderFooter({ name: "B" }));
   });
 
+  describe("the payment partial", () => {
+    const IBAN = "TR330006100519786457841326";
+    const GROUPED = "TR33 0006 1005 1978 6457 8413 26";
+    const pay = (bankAccounts: unknown, company: object = FULL) =>
+      renderTemplate("{{> payment}}", {
+        company: { ...company, bankAccounts },
+      });
+
+    test("prints each account whole, in groups of four, with whose it is", () => {
+      const { output, missing } = pay([
+        { bank: "Garanti <BBVA>", iban: IBAN },
+        { bank: "Ziraat", iban: GROUPED, holder: "Can Er" },
+      ]);
+      expect(missing).toEqual([]);
+      expect(output).toContain("ÖDEME İÇİN");
+      expect(output.match(/hd-field--2/g)).toHaveLength(2);
+      expect(output.split(`white-space:nowrap">${GROUPED}<`)).toHaveLength(3);
+      expect(output).toContain(
+        "Garanti &lt;BBVA&gt; · Örnek Oto Servis Ltd. Şti."
+      );
+      expect(output).toContain("Ziraat · Can Er");
+      const [one] = [pay([{ iban: "X1", holder: null }], { name: "Kısa" })];
+      expect(one.output).toContain("hd-field--4");
+      expect(one.output).toContain(">Kısa<");
+      expect(one.output).toContain(">X1<");
+    });
+
+    test("leaves no trace without an account", () => {
+      for (const none of [undefined, null, []])
+        expect(pay(none)).toEqual({ output: "", missing: [] });
+      expect(renderTemplate("{{> payment}}", {}).output).toBe("");
+      expect(pay([{ bank: "Z", iban: IBAN }], {}).missing).toEqual([
+        "company.name",
+      ]);
+    });
+
+    test("refuses what is no account", () => {
+      for (const wrong of ["TR", [1], [null], [{ bank: 5, iban: IBAN }]])
+        expect(errorOf(() => pay(wrong))).toMatchObject({
+          code: "invalid-value",
+          subject: "payment",
+        });
+    });
+
+    test("is only where a template calls it", () => {
+      expect(
+        renderTemplate("{{> letterhead}}{{> footer}}", {
+          company: { ...FULL, bankAccounts: [{ bank: "Z", iban: IBAN }] },
+        }).output
+      ).not.toContain("TR33");
+    });
+  });
+
   test("a partial of the program's own by the same name should replace the theme's", () => {
     expect(
       compileTemplate("{{> letterhead}}{{> footer}}", {

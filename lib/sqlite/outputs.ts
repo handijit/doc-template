@@ -20,6 +20,7 @@ import type {
   DocumentChoiceRules,
   DocumentChoices,
   DocumentLook,
+  PaidCompany,
   TemplateDefinition,
 } from "@handijitcom/doc-template";
 import type { DocumentCompany } from "@handijitcom/document-theme";
@@ -51,11 +52,27 @@ type AskedOutput = {
   readonly params: Data;
 };
 
-/** A record as an Excel file: its name and its tables (`@handijitcom/data/sheet`). */
-type OutputFile = {
-  readonly fileName: string;
+/**
+ * The parts of a file's name, which the program writes as one (app-kit's `outputFileName`):
+ * `34-abc-123-is-emri-ie000038`.
+ */
+type OutputName = {
+  /** Whose or what's it is: a plate, a customer, a product. */
+  readonly of?: string | null;
+  /** The document's own name (`İş emri`). */
+  readonly document: string;
+  /** Its number, or the days it is of. */
+  readonly detail?: string | null;
+};
+
+/** A provider's Excel file: its tables (`@handijitcom/data/sheet`), and a name over its `fileName`. */
+type OutputSheets = {
+  readonly fileName?: string | OutputName;
   readonly tables: readonly DataTable[];
 };
+
+/** A record as an Excel file: its name and its tables. */
+type OutputFile = OutputSheets & { readonly fileName: string | OutputName };
 
 /**
  * A printed output an engine's module gives: its code, its layouts and the record's data for
@@ -72,6 +89,15 @@ type OutputProvider = {
    * different names take the first with the number of the others (`outputs.merged`).
    */
   readonly title?: (record: string, params: Data, printed: Data) => string;
+  /**
+   * The parts of its file's name, for the PDF and the Excel file alike; `printed` as in `title`.
+   * Absent: the program names the PDF after `title`, and the Excel file has the template's name.
+   */
+  readonly fileName?: (
+    record: string,
+    params: Data,
+    printed: Data
+  ) => OutputName;
   /** The record's data as its templates read it, `company` at its head. */
   readonly data: (
     record: string,
@@ -86,7 +112,7 @@ type OutputProvider = {
    */
   readonly choices?: DocumentChoiceRules;
   /** The record as an Excel file, for an output that has one; always the record as it is now. */
-  readonly excel?: (record: string, params: Data) => OutputFile;
+  readonly excel?: (record: string, params: Data) => OutputSheets;
   /**
    * Whether the document is final (an issued invoice, a receipt, a closing, a signed contract):
    * its first printout is then kept, and every later one, on any of the layouts, comes from it
@@ -113,6 +139,8 @@ type OutputProvider = {
 /** A document drawn whole elsewhere (a label design of `@handijitcom/barcode`). */
 type WholeDocument = {
   readonly title: string;
+  /** The parts of its file's name; without them the file is named after `title`. */
+  readonly fileName?: OutputName;
   readonly html: string;
   readonly widthMm: number;
   readonly heightMm: number;
@@ -123,6 +151,11 @@ type PrintedOutput = {
   readonly html: string;
   /** The document's name, when the provider or the whole document words it. */
   readonly title?: string;
+  /**
+   * The parts of its file's name, when the provider or the whole document gives them. Several
+   * records in one file have the document's name and the detail they share, else today's day.
+   */
+  readonly fileName?: OutputName;
   /** The layout it was printed on; `label-<w>x<h>` for a whole document. */
   readonly paper: string;
   readonly widthMm: number;
@@ -138,8 +171,8 @@ type OutputsOptions = {
   /** The context the store was made with. */
   readonly data: DataContext;
   readonly store: DocTemplateStore;
-  /** The company at the head of every document, read when a document needs it. */
-  readonly company: () => DocumentCompany;
+  /** The company at the head of every document, and its bank accounts; read when a document needs it. */
+  readonly company: () => PaidCompany;
   /** The document stylesheet (`readDocumentCss()` of `@handijitcom/print/node`). */
   readonly stylesheet: string;
   /**
@@ -192,6 +225,12 @@ type Outputs = {
   /** The record's Excel file. */
   readonly excel: (item: Omit<OutputItem, "layout">) => OutputFile;
 };
+
+/** A day as a file's name has it (`2026-12-28`), by the clock on the wall in Türkiye. */
+const DAY = new Intl.DateTimeFormat("sv-SE", {
+  dateStyle: "short",
+  timeZone: "Europe/Istanbul",
+});
 
 /** `live` laid over `base`: objects field by field, anything else replaced. */
 const layOver = (base: Data, live: Data): Data => ({
@@ -285,7 +324,7 @@ const createOutputs = ({
   const pageOf = (
     provider: OutputProvider,
     asked: AskedOutput,
-    companyNow: () => DocumentCompany,
+    companyNow: () => PaidCompany,
     isKept: boolean
   ): RevisionPage => {
     const { output, record, layout, params } = asked;
@@ -334,8 +373,8 @@ const createOutputs = ({
   };
 
   /** The company read once per call, and only when a page needs it. */
-  const companyOnce = (): (() => DocumentCompany) => {
-    let read: DocumentCompany | undefined;
+  const companyOnce = (): (() => PaidCompany) => {
+    let read: PaidCompany | undefined;
     return () => (read ??= company());
   };
 
@@ -359,6 +398,30 @@ const createOutputs = ({
         });
   };
 
+  /** The parts of the name of the file they are in, or undefined when the provider gives none. */
+  const fileNameOf = (
+    { fileName }: OutputProvider,
+    items: readonly OutputItem[],
+    pages: readonly RevisionPage[]
+  ): OutputName | undefined => {
+    if (fileName === undefined) return undefined;
+    const names = items.map(({ record, params = {} }, index) =>
+      fileName(record, params, (pages[index] as RevisionPage).data)
+    );
+    const first = names[0] as OutputName;
+    const isShared = (part: keyof OutputName): boolean =>
+      names.every((name) => name[part] === first[part]);
+    if (isShared("of") && isShared("document") && isShared("detail"))
+      return first;
+    return {
+      document: first.document,
+      detail:
+        first.detail && isShared("detail")
+          ? first.detail
+          : DAY.format(new Date(data.now())),
+    };
+  };
+
   /** Prints the items: in one transaction, so a document that cannot be printed is not kept. */
   const print = (
     items: readonly OutputItem[],
@@ -366,7 +429,7 @@ const createOutputs = ({
     draw: (
       pages: readonly RevisionPage[],
       options: { title: string; stylesheet: string }
-    ) => Omit<PrintedOutput, "title" | "paper" | "heightMm"> & {
+    ) => Omit<PrintedOutput, "fileName" | "title" | "paper" | "heightMm"> & {
       readonly heightMm: number | "content";
     }
   ): PrintedOutput =>
@@ -387,6 +450,7 @@ const createOutputs = ({
         pageOf(provider, { output, record, layout, params }, companyNow, keep)
       );
       const title = titleOf(provider, items, pages);
+      const fileName = fileNameOf(provider, items, pages);
       const printed = draw(pages, {
         title: title ?? template.name,
         stylesheet,
@@ -394,6 +458,7 @@ const createOutputs = ({
       return {
         html: printed.html,
         ...(title === undefined ? {} : { title }),
+        ...(fileName === undefined ? {} : { fileName }),
         paper: layout,
         widthMm: printed.widthMm,
         ...(printed.heightMm === "content"
@@ -426,6 +491,7 @@ const createOutputs = ({
         return {
           html: drawn.html,
           title: drawn.title,
+          ...(drawn.fileName === undefined ? {} : { fileName: drawn.fileName }),
           paper: `label-${String(drawn.widthMm)}x${String(drawn.heightMm)}`,
           widthMm: drawn.widthMm,
           heightMm: drawn.heightMm,
@@ -483,10 +549,26 @@ const createOutputs = ({
         ),
     },
     excel: ({ output, record, params = {} }) => {
-      const { excel } = providerOf(output);
-      return excel === undefined
-        ? refuse("EXCEL_UNKNOWN", "output", { output })
-        : excel(record, params);
+      const provider = providerOf(output);
+      if (provider.excel === undefined)
+        return refuse("EXCEL_UNKNOWN", "output", { output });
+      const file = provider.excel(record, params);
+      if (file.fileName !== undefined)
+        return { ...file, fileName: file.fileName };
+      const { layout, template } = layoutOf(provider, undefined);
+      if (provider.fileName === undefined)
+        return { ...file, fileName: { document: template.name } };
+      // Named from what the PDF is named from; a look, so nothing is kept.
+      const page = pageOf(
+        provider,
+        { output, record, layout, params },
+        company,
+        false
+      );
+      return {
+        ...file,
+        fileName: provider.fileName(record, params, page.data),
+      };
     },
   };
 };
@@ -495,8 +577,10 @@ export type {
   AskedOutput,
   OutputFile,
   OutputItem,
+  OutputName,
   OutputProvider,
   Outputs,
+  OutputSheets,
   OutputsOptions,
   PrintedOutput,
   PrintoutOptions,

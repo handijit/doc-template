@@ -6,6 +6,11 @@
 import {
   FOOTER_PARTIAL,
   LETTERHEAD_PARTIAL,
+  PAYMENT_PARTIAL,
+} from "./shared/document/company-partials";
+import type {
+  CompanyBankAccount,
+  PaidCompany,
 } from "./shared/document/company-partials";
 import { callListTemplate } from "./shared/document/call-list";
 import type { CallListOptions } from "./shared/document/call-list";
@@ -155,6 +160,7 @@ export {
   isVerificationCode,
   LETTERHEAD_PARTIAL,
   normalizeVerificationCode,
+  PAYMENT_PARTIAL,
   promissoryNoteFormTemplate,
   renderDocument,
   lookOf,
@@ -195,6 +201,8 @@ export type {
   FormSheet,
   FormTemplateDefinition,
   FormWarning,
+  CompanyBankAccount,
+  PaidCompany,
   PrintableDocument,
   RenderDocumentOptions,
   RenderedDocument,
